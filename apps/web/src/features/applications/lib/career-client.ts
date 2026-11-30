@@ -7,11 +7,13 @@ import { getSession } from "@/features/auth/lib/session-client";
 import {
   applicationDetailSchema,
   applicationSummarySchema,
+  boardSchema,
   pageSchema,
   stepSchema,
   timelineEntrySchema,
   type ApplicationDetail,
   type ApplicationPage,
+  type Board,
   type ApplicationStatus,
   type Step,
   type StepState,
@@ -135,6 +137,11 @@ export function listApplications(filters: ListFilters = {}): Promise<CareerResul
   params.set("size", String(filters.size ?? 20));
 
   return call(`applications?${params}`, { method: "GET" }, pageSchema(applicationSummarySchema));
+}
+
+/** Kanban board of active applications: seven status columns. */
+export function getBoard(perColumn = 50): Promise<CareerResult<Board>> {
+  return call(`applications/board?perColumn=${perColumn}`, { method: "GET" }, boardSchema);
 }
 
 export type ApplicationInput = {

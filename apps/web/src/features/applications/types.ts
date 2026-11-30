@@ -34,6 +34,17 @@ export const workModeLabels: Record<WorkMode, string> = {
   REMOTE: "Remote",
 };
 
+/** Where an application is in its steps (same rules as the web tracker). */
+export const stepProgressSchema = z.object({
+  kind: z.enum(["ACTIVE", "NEXT", "STOPPED", "COMPLETE"]),
+  stepName: z.string().nullable().optional(),
+  stepIndex: z.number().int(),
+  done: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+});
+
+export type StepProgressSummary = z.infer<typeof stepProgressSchema>;
+
 export const applicationSummarySchema = z.object({
   id: z.string().uuid(),
   companyName: z.string(),
@@ -45,6 +56,7 @@ export const applicationSummarySchema = z.object({
   archived: z.boolean(),
   version: z.number().int().nonnegative(),
   updatedAt: z.string(),
+  progress: stepProgressSchema.nullable().optional(),
 });
 
 export const applicationDetailSchema = z.object({
@@ -126,3 +138,17 @@ export type ApplicationSummary = z.infer<typeof applicationSummarySchema>;
 export type ApplicationDetail = z.infer<typeof applicationDetailSchema>;
 export type ApplicationPage = z.infer<ReturnType<typeof pageSchema<typeof applicationSummarySchema>>>;
 export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
+
+export const boardSchema = z.object({
+  perColumn: z.number().int().positive(),
+  columns: z.array(
+    z.object({
+      status: applicationStatusSchema,
+      total: z.number().int().nonnegative(),
+      items: z.array(applicationSummarySchema),
+    })
+  ),
+});
+
+export type Board = z.infer<typeof boardSchema>;
+export type BoardColumn = Board["columns"][number];
