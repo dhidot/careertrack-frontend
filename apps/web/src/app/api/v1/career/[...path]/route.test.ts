@@ -202,4 +202,33 @@ describe("career BFF proxy", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("forwards the board route with only perColumn and allows GET only", async () => {
+    fetchMock.mockResolvedValueOnce(upstream(200, { code: "200", message: "OK", data: { perColumn: 50, columns: [] } }));
+
+    const path = "applications/board?perColumn=30&status=OFFER";
+    const response = await GET(request(path), ctx(path));
+
+    expect(response.status).toBe(200);
+    const target = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(target.pathname).toBe("/api/career/applications/board");
+    expect(target.searchParams.get("perColumn")).toBe("30");
+    expect(target.searchParams.has("status")).toBe(false);
+
+    const post = await POST(request("applications/board", { method: "POST", body: "{}" }), ctx("applications/board"));
+    expect(post.status).toBe(405);
+  });
+
+  it("forwards the dashboard route without query parameters, GET only", async () => {
+    fetchMock.mockResolvedValueOnce(upstream(200, { code: "200", message: "OK", data: {} }));
+
+    const response = await GET(request("dashboard?owner=someone-else"), ctx("dashboard"));
+
+    expect(response.status).toBe(200);
+    const target = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(target.pathname).toBe("/api/career/dashboard");
+    expect(target.search).toBe("");
+
+    expect((await POST(request("dashboard", { method: "POST", body: "{}" }), ctx("dashboard"))).status).toBe(405);
+  });
 });

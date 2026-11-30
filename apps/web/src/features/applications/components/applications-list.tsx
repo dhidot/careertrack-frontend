@@ -22,7 +22,9 @@ import {
   type ApplicationStatus,
 } from "../types";
 import { ApplicationForm, selectClassName } from "./application-form";
+import { ProgressChip } from "./progress-chip";
 import { StatusBadge } from "./status-badge";
+import { ViewSwitch } from "./view-switch";
 
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
@@ -124,11 +126,14 @@ export function ApplicationsList() {
             Every job you are interested in, applied to or interviewing for.
           </p>
         </div>
-        {!creating && (
-          <Button size="lg" onClick={() => setCreating(true)}>
-            Add application
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <ViewSwitch current="list" />
+          {!creating && (
+            <Button size="lg" onClick={() => setCreating(true)}>
+              Add application
+            </Button>
+          )}
+        </div>
       </div>
 
       {creating && (
@@ -259,6 +264,11 @@ export function ApplicationsList() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
+                    {item.progress && (
+                      <div className="mt-1 flex">
+                        <ProgressChip progress={item.progress} />
+                      </div>
+                    )}
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     Updated {formatDate(item.updatedAt)}

@@ -23,7 +23,10 @@ export function DashboardContentSkeleton() {
           <SkeletonBlock className="h-4 w-72 max-w-full" />
         </div>
 
-        <SkeletonBlock className="h-7 w-24 rounded-full" />
+        <div className="flex gap-2">
+          <SkeletonBlock className="h-9 w-28" />
+          <SkeletonBlock className="h-9 w-32" />
+        </div>
       </div>
 
       {/* Summary metrics: 2 columns mobile, 4 desktop */}

@@ -1,16 +1,10 @@
 "use client";
 
 import { useAuth } from "@/features/auth/components/auth-provider";
-import { DashboardOverview } from "@/features/dashboard/components/dashboard-overview";
-import { dashboardMock } from "@/features/dashboard/data/dashboard-mock";
+import { Dashboard } from "@/features/dashboard/components/dashboard";
 
 export default function DashboardPage() {
   const { user } = useAuth();
 
-  return (
-    <DashboardOverview
-      data={dashboardMock}
-      username={user?.username}
-    />
-  );
+  return <Dashboard username={user?.username} />;
 }
