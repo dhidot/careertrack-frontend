@@ -28,6 +28,11 @@
 
   --destructive: #c94c4c;
 
+  /* Application step progress: current (blue), passed (green), failed (red). */
+  --step-current: #2563eb;
+  --step-passed: #15803d;
+  --step-failed: #c94c4c;
+
   --border: #e1e4dd;
   --input: #d8ddd5;
   --ring: #89b939;
@@ -58,6 +63,10 @@
 
   --destructive: #f87171;
 
+  --step-current: #60a5fa;
+  --step-passed: #4ade80;
+  --step-failed: #f87171;
+
   --border: #383c40;
   --input: #383c40;
   --ring: #c5f277;
@@ -87,6 +96,9 @@
   --color-accent-foreground: var(--accent-foreground);
 
   --color-destructive: var(--destructive);
+  --color-step-current: var(--step-current);
+  --color-step-passed: var(--step-passed);
+  --color-step-failed: var(--step-failed);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
