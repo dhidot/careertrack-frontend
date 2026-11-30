@@ -15,6 +15,7 @@ import {
   updateApplication,
   type CareerResult,
 } from "../lib/career-client";
+import { useRefetchOnFocus } from "../lib/use-refetch-on-focus";
 import { toApplicationInput, type ApplicationFormValues } from "../schemas/application-form-schema";
 import {
   APPLICATION_STATUSES,
@@ -23,11 +24,13 @@ import {
   workModeLabels,
   type ApplicationDetail as Detail,
   type ApplicationStatus,
+  type Step,
   type TimelineEntry,
 } from "../types";
 import { ApplicationForm, selectClassName } from "./application-form";
 import { formatDate } from "./applications-list";
 import { StatusBadge } from "./status-badge";
+import { StepTracker } from "./step-tracker";
 import { StepsPanel } from "./steps-panel";
 
 type LoadState =
@@ -105,6 +108,13 @@ export function ApplicationDetail({ id }: { id: string }) {
   // Bumped to refetch (retry, "Reload latest" after a conflict).
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
+
+  // Steps as last loaded by the Steps card; null until it has loaded.
+  const [steps, setSteps] = useState<Step[] | null>(null);
+
+  // Status changed on another device? Reload when the user comes back,
+  // but never while the edit form is open (its version must stay put).
+  useRefetchOnFocus(reload, editing || busy);
 
   useEffect(() => {
     let active = true;
@@ -269,6 +279,8 @@ export function ApplicationDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      {steps && <StepTracker steps={steps} />}
+
       {notice && (
         <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <p>{notice.message}</p>
@@ -339,6 +351,7 @@ export function ApplicationDetail({ id }: { id: string }) {
         status={a.status}
         onActivity={() => void refreshTimeline()}
         onApplyStatus={(status) => applyChange(() => changeStatus(a.id, a.version, status))}
+        onStepsChange={setSteps}
       />
 
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">

@@ -87,6 +87,55 @@ Konfirmasi tampil di baris itu sendiri ("Delete Psychotest?" / "Keep"), bukan `w
 
 ---
 
+## Tambahan: tracker "posisi sekarang" (seperti lacak paket)
+
+Riwayat menjawab *apa yang sudah terjadi*. Tracker menjawab **"sekarang aku di tahap mana?"**. Letaknya di atas halaman detail:
+
+```
+Step 3 of 5 · User interview
+Wednesday, 3 Dec, 09:00
+
+ ✓────────✓────────●────────○────────○
+Psikotes  HR      User      MCU     Offering
+```
+
+| Warna | Arti |
+|---|---|
+| **Biru** ● | Posisi sekarang (tahap yang sedang berjalan, atau tahap berikutnya kalau belum ada yang berjalan) |
+| **Hijau** ✓ | Lolos. Garis antar tahap juga hijau sampai posisi sekarang. |
+| **Merah** ✕ | Gagal. Tracking berhenti di sini ("Stopped at HR interview"). |
+| Abu-abu putus-putus – | Dilewati |
+| Lingkaran kosong | Belum dimulai |
+
+### Aturan posisi (`lib/step-progress.ts`, fungsi murni)
+1. Ada tahap **Failed** → berhenti di tahap gagal pertama. Tahap "In progress" setelahnya tidak dianggap posisi sekarang.
+2. Ada tahap **In progress** → yang paling awal adalah posisi sekarang.
+3. Tidak ada yang berjalan → tahap pertama yang belum dimulai menjadi "Next".
+4. Semua Passed/Skipped → "All steps done (n/n)" berwarna hijau.
+
+Passed dan Skipped dihitung selesai.
+
+### Keputusan teknis
+- **Warna lewat token design system**, bukan kelas `blue-500` mentah: `--step-current`, `--step-passed`, `--step-failed` di `packages/ui` untuk mode terang dan gelap. Hijau mode terang memakai `#15803d`, karena `#16a34a` kontrasnya hanya sekitar 3.3:1 di atas putih, kurang dari standar 4.5:1 untuk teks.
+- **Tidak hanya mengandalkan warna:** setiap tahap punya ikon (✓ ✕ ●) dan label tersembunyi untuk screen reader ("User interview (current step)").
+- **HP:** stepper horizontal diganti progress bar + "2 of 5 steps done". Mulai layar `sm`, stepper tampil penuh dan bisa digeser kalau tahapnya banyak.
+- **Langsung berubah:** tracker dan daftar tahapan memakai data yang sama. Begitu progres diubah, tracker ikut berubah tanpa memuat ulang.
+- **"Live" antar device = muat ulang saat kembali ke tab** (`useRefetchOnFocus`, maksimal sekali per 5 detik). Update di HP langsung terlihat begitu tab di laptop dibuka lagi. Ini sengaja **tidak dijalankan saat form edit terbuka**: kalau datanya diganti di bawah form, versi yang dipegang form ikut berganti, sehingga menyimpan bisa menimpa perubahan dari device lain tanpa ketahuan (optimistic lock jadi tidak berguna).
+- Real-time push (WebSocket/SSE) tidak dipakai. Yang mengubah data hanya user itu sendiri, dan RAM server t3.small sudah mepet.
+
+### Test tambahan (+15, total **285/285**)
+- Aturan posisi (6): kosong, in progress, beberapa in progress, next, failed menghentikan tracking (termasuk in progress sesudahnya), selesai.
+- Tracker (5): biru/hijau + label screen reader + progress bar, merah berhenti, next, selesai hijau, ajakan menambah tahap.
+- Refetch saat kembali ke tab (3): maksimal sekali per 5 detik, tidak jalan saat form terbuka, berhenti setelah unmount.
+- Integrasi (1): mengubah progres tahap langsung memperbarui tracker.
+
+| Mutasi | Test yang gagal |
+|---|---|
+| Tahap gagal tidak menghentikan tracking | `stops at the first failed step...`, `shows a failed step in red and stops there` |
+| Refetch tetap jalan saat form edit terbuka | `does not refetch while paused` |
+
+---
+
 ## Berikutnya
 - Kanban: kolom per status, drag untuk ganti status, kartu menampilkan tahap berjalan (misalnya "Psikotes 2/6").
 - Dashboard dengan data asli.

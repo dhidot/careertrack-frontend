@@ -195,4 +195,31 @@ describe("ApplicationDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Application not found" })).toBeInTheDocument();
   });
+
+  it("updates the tracker as soon as a step's progress changes", async () => {
+    const user = userEvent.setup();
+    const step = {
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      name: "Psychotest",
+      position: 0,
+      state: "IN_PROGRESS" as const,
+      scheduledAt: null,
+      location: null,
+      note: null,
+      version: 0,
+      createdAt: "2026-11-30T01:00:00Z",
+      updatedAt: "2026-11-30T01:00:00Z",
+    };
+    api.getApplication.mockResolvedValue({ ok: true, data: { ...detail, status: "IN_PROCESS" } });
+    api.listSteps.mockResolvedValue({ ok: true, data: [step] });
+    api.updateStep.mockResolvedValue({ ok: true, data: { ...step, state: "PASSED", version: 1 } });
+
+    render(<ApplicationDetail id={ID} />);
+
+    expect(await screen.findByTestId("tracker-headline")).toHaveTextContent("Step 1 of 1 · Psychotest");
+
+    await user.selectOptions(await screen.findByLabelText("Progress of Psychotest"), "PASSED");
+
+    await waitFor(() => expect(screen.getByTestId("tracker-headline")).toHaveTextContent("All steps done (1/1)"));
+  });
 });

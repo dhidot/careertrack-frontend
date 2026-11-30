@@ -15,6 +15,7 @@ import {
   type CareerResult,
 } from "../lib/career-client";
 import { suggestStatus, toLocalInput } from "../lib/step-suggestion";
+import { useRefetchOnFocus } from "../lib/use-refetch-on-focus";
 import {
   MAX_STEPS,
   STEP_STATES,
@@ -34,18 +35,21 @@ type Props = {
   onActivity: () => void;
   /** Applies a suggested main status; resolves true on success. */
   onApplyStatus: (status: ApplicationStatus) => Promise<boolean>;
+  /** Receives the current steps whenever they load or change (for the tracker). */
+  onStepsChange?: (steps: Step[]) => void;
 };
 
 type LoadState = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; steps: Step[] };
 
 type Suggestion = { stepName: string; stepState: StepState; status: ApplicationStatus };
 
+/** Same colours as the tracker: blue = in progress, green = passed, red = failed. */
 const stateTone: Record<StepState, string> = {
-  PENDING: "bg-muted-foreground/40",
-  IN_PROGRESS: "bg-primary/60",
-  PASSED: "bg-primary",
-  FAILED: "bg-destructive",
-  SKIPPED: "bg-muted-foreground/20",
+  PENDING: "border-2 border-border",
+  IN_PROGRESS: "bg-step-current",
+  PASSED: "bg-step-passed",
+  FAILED: "bg-step-failed",
+  SKIPPED: "border-2 border-dashed border-muted-foreground/50",
 };
 
 function formatSchedule(iso: string | null | undefined): string | null {
@@ -76,7 +80,7 @@ function toFormValues(step: Step): StepFormValues {
   };
 }
 
-export function StepsPanel({ applicationId, status, onActivity, onApplyStatus }: Props) {
+export function StepsPanel({ applicationId, status, onActivity, onApplyStatus, onStepsChange }: Props) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -93,17 +97,27 @@ export function StepsPanel({ applicationId, status, onActivity, onApplyStatus }:
     setReloadKey((k) => k + 1);
   };
 
+  // Coming back to the tab (e.g. after updating a step on the phone) loads
+  // the latest steps, unless a step form is open.
+  useRefetchOnFocus(() => setReloadKey((k) => k + 1), adding || editingId !== null);
+
   useEffect(() => {
     let active = true;
     void listSteps(applicationId).then((result) => {
       if (!active) return;
-      if (result.ok) setState({ kind: "ready", steps: result.data });
+      if (result.ok) {
+        setState({ kind: "ready", steps: result.data });
+        onStepsChange?.(result.data);
+      }
       else if (result.kind === "unauthenticated") navigateToLogin();
       else setState({ kind: "error", message: result.message });
     });
     return () => {
       active = false;
     };
+    // onStepsChange is a notification callback; refetching when its identity
+    // changes would loop with an inline arrow in the parent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applicationId, reloadKey]);
 
   const steps = state.kind === "ready" ? state.steps : [];
@@ -116,7 +130,9 @@ export function StepsPanel({ applicationId, status, onActivity, onApplyStatus }:
     setBusy(false);
 
     if (result.ok) {
-      setState({ kind: "ready", steps: apply(result.data) });
+      const next = apply(result.data);
+      setState({ kind: "ready", steps: next });
+      onStepsChange?.(next);
       onActivity();
       return true;
     }
