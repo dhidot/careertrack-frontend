@@ -12,7 +12,7 @@ type AppSidebarProps = {
 
 const navigation = [
   { label: "Overview", href: "/dashboard", icon: "overview", enabled: true },
-  { label: "Applications", href: "/applications", icon: "applications", enabled: false },
+  { label: "Applications", href: "/applications", icon: "applications", enabled: true },
   { label: "Interviews", href: "/interviews", icon: "interviews", enabled: false },
   { label: "Analytics", href: "/analytics", icon: "analytics", enabled: false },
 ] as const;

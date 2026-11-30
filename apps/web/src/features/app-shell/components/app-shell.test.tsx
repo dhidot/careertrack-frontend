@@ -88,7 +88,7 @@ describe("AppShell", () => {
 
     expect(
       screen.queryByRole("link", {
-        name: "Applications",
+        name: "Interviews",
       })
     ).not.toBeInTheDocument();
 
@@ -96,11 +96,11 @@ describe("AppShell", () => {
       "Application sidebar"
     );
 
-    const applications = sidebar.querySelector(
-      '[aria-label="Applications"]'
+    const interviews = sidebar.querySelector(
+      '[aria-label="Interviews"]'
     );
 
-    expect(applications).toHaveAttribute(
+    expect(interviews).toHaveAttribute(
       "aria-disabled",
       "true"
     );
@@ -257,13 +257,13 @@ describe("AppShell", () => {
 
     expect(
       mobileNav.querySelector(
-        'a[href="/applications"]'
+        'a[href="/interviews"]'
       )
     ).toBeNull();
 
     expect(
       mobileNav.querySelector(
-        '[aria-label="Applications"]'
+        '[aria-label="Interviews"]'
       )
     ).toHaveAttribute("aria-disabled", "true");
   });
