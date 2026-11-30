@@ -1,0 +1,191 @@
+"use client";
+
+import { z } from "zod";
+
+import { getSession } from "@/features/auth/lib/session-client";
+
+import {
+  applicationDetailSchema,
+  applicationSummarySchema,
+  pageSchema,
+  timelineEntrySchema,
+  type ApplicationDetail,
+  type ApplicationPage,
+  type ApplicationStatus,
+  type TimelineEntry,
+  type WorkMode,
+} from "../types";
+
+/**
+ * Result of a call. `fieldErrors` holds per-field messages on a 400
+ * validation error; `conflict` means the record changed elsewhere (409).
+ */
+export type CareerResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      kind:
+        | "unauthenticated"
+        | "not-found"
+        | "conflict"
+        | "invalid"
+        | "rate-limited"
+        | "unavailable";
+      message: string;
+      fieldErrors?: Record<string, string>;
+    };
+
+const envelope = z.object({
+  code: z.string(),
+  message: z.string().optional(),
+  data: z.unknown().optional(),
+});
+
+const BASE = "/api/v1/career";
+
+async function send(path: string, init: RequestInit): Promise<Response> {
+  return fetch(`${BASE}/${path}`, {
+    ...init,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: init.body
+      ? { "Content-Type": "application/json", Accept: "application/json" }
+      : { Accept: "application/json" },
+  });
+}
+
+/**
+ * Calls the BFF. On 401 the access token has probably expired: refresh
+ * once through the shared single-flight coordinator, then retry once.
+ */
+async function call<T>(
+  path: string,
+  init: RequestInit,
+  schema: z.ZodType<T>
+): Promise<CareerResult<T>> {
+  let response: Response;
+
+  try {
+    response = await send(path, init);
+
+    if (response.status === 401) {
+      const session = await getSession();
+      if (session.status !== "authenticated") {
+        return { ok: false, kind: "unauthenticated", message: "Your session has ended. Please sign in again." };
+      }
+      response = await send(path, init);
+    }
+  } catch {
+    return { ok: false, kind: "unavailable", message: "Unable to reach the server. Check your connection." };
+  }
+
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = envelope.safeParse(raw);
+  const message = parsed.success && parsed.data.message ? parsed.data.message : "Something went wrong";
+
+  if (response.ok) {
+    const data = parsed.success ? schema.safeParse(parsed.data.data) : null;
+    return data?.success
+      ? { ok: true, data: data.data }
+      : { ok: false, kind: "unavailable", message: "Unexpected response from the server" };
+  }
+
+  switch (response.status) {
+    case 400: {
+      const fields = z.record(z.string(), z.string()).safeParse(parsed.success ? parsed.data.data : null);
+      return { ok: false, kind: "invalid", message, fieldErrors: fields.success ? fields.data : undefined };
+    }
+    case 401:
+      return { ok: false, kind: "unauthenticated", message: "Your session has ended. Please sign in again." };
+    case 404:
+      return { ok: false, kind: "not-found", message: "Application not found" };
+    case 409:
+      return { ok: false, kind: "conflict", message };
+    case 429:
+      return { ok: false, kind: "rate-limited", message: "Too many requests. Please wait a moment." };
+    default:
+      return { ok: false, kind: "unavailable", message: "Service is temporarily unavailable. Please try again." };
+  }
+}
+
+// ------------------------------------------------------------------
+// API
+// ------------------------------------------------------------------
+
+export type ListFilters = {
+  archived?: boolean;
+  status?: ApplicationStatus | null;
+  q?: string;
+  page?: number;
+  size?: number;
+};
+
+export function listApplications(filters: ListFilters = {}): Promise<CareerResult<ApplicationPage>> {
+  const params = new URLSearchParams();
+  if (filters.archived) params.set("archived", "true");
+  if (filters.status) params.set("status", filters.status);
+  if (filters.q?.trim()) params.set("q", filters.q.trim());
+  params.set("page", String(filters.page ?? 0));
+  params.set("size", String(filters.size ?? 20));
+
+  return call(`applications?${params}`, { method: "GET" }, pageSchema(applicationSummarySchema));
+}
+
+export type ApplicationInput = {
+  companyName: string;
+  positionTitle: string;
+  jobUrl: string | null;
+  location: string | null;
+  workMode: WorkMode | null;
+  appliedAt: string | null;
+};
+
+export function createApplication(
+  input: ApplicationInput & { status: ApplicationStatus }
+): Promise<CareerResult<ApplicationDetail>> {
+  return call("applications", { method: "POST", body: JSON.stringify(input) }, applicationDetailSchema);
+}
+
+export function getApplication(id: string): Promise<CareerResult<ApplicationDetail>> {
+  return call(`applications/${encodeURIComponent(id)}`, { method: "GET" }, applicationDetailSchema);
+}
+
+export function updateApplication(
+  id: string,
+  version: number,
+  input: ApplicationInput
+): Promise<CareerResult<ApplicationDetail>> {
+  return call(
+    `applications/${encodeURIComponent(id)}`,
+    { method: "PUT", body: JSON.stringify({ version, ...input }) },
+    applicationDetailSchema
+  );
+}
+
+export function changeStatus(
+  id: string,
+  version: number,
+  status: ApplicationStatus
+): Promise<CareerResult<ApplicationDetail>> {
+  return call(
+    `applications/${encodeURIComponent(id)}/status`,
+    { method: "PATCH", body: JSON.stringify({ version, status }) },
+    applicationDetailSchema
+  );
+}
+
+export function setArchived(
+  id: string,
+  version: number,
+  archived: boolean
+): Promise<CareerResult<ApplicationDetail>> {
+  return call(
+    `applications/${encodeURIComponent(id)}/archive`,
+    { method: "POST", body: JSON.stringify({ version, archived }) },
+    applicationDetailSchema
+  );
+}
+
+export function getTimeline(id: string): Promise<CareerResult<TimelineEntry[]>> {
+  return call(`applications/${encodeURIComponent(id)}/timeline`, { method: "GET" }, z.array(timelineEntrySchema));
+}
