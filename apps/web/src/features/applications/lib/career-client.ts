@@ -8,10 +8,13 @@ import {
   applicationDetailSchema,
   applicationSummarySchema,
   pageSchema,
+  stepSchema,
   timelineEntrySchema,
   type ApplicationDetail,
   type ApplicationPage,
   type ApplicationStatus,
+  type Step,
+  type StepState,
   type TimelineEntry,
   type WorkMode,
 } from "../types";
@@ -27,6 +30,7 @@ export type CareerResult<T> =
       kind:
         | "unauthenticated"
         | "not-found"
+        | "step-not-found"
         | "conflict"
         | "invalid"
         | "rate-limited"
@@ -98,7 +102,9 @@ async function call<T>(
     case 401:
       return { ok: false, kind: "unauthenticated", message: "Your session has ended. Please sign in again." };
     case 404:
-      return { ok: false, kind: "not-found", message: "Application not found" };
+      return message === "Step not found"
+        ? { ok: false, kind: "step-not-found", message: "This step no longer exists. Reload to see the latest steps." }
+        : { ok: false, kind: "not-found", message: "Application not found" };
     case 409:
       return { ok: false, kind: "conflict", message };
     case 429:
@@ -188,4 +194,58 @@ export function setArchived(
 
 export function getTimeline(id: string): Promise<CareerResult<TimelineEntry[]>> {
   return call(`applications/${encodeURIComponent(id)}/timeline`, { method: "GET" }, z.array(timelineEntrySchema));
+}
+
+// ------------------------------------------------------------------
+// Steps
+// ------------------------------------------------------------------
+
+export type StepInput = {
+  name: string;
+  state: StepState;
+  scheduledAt: string | null;
+  location: string | null;
+  note: string | null;
+};
+
+function stepsPath(applicationId: string): string {
+  return `applications/${encodeURIComponent(applicationId)}/steps`;
+}
+
+export function listSteps(applicationId: string): Promise<CareerResult<Step[]>> {
+  return call(stepsPath(applicationId), { method: "GET" }, z.array(stepSchema));
+}
+
+export function addStep(applicationId: string, input: StepInput): Promise<CareerResult<Step>> {
+  return call(stepsPath(applicationId), { method: "POST", body: JSON.stringify(input) }, stepSchema);
+}
+
+export function updateStep(
+  applicationId: string,
+  stepId: string,
+  version: number,
+  input: StepInput
+): Promise<CareerResult<Step>> {
+  return call(
+    `${stepsPath(applicationId)}/${encodeURIComponent(stepId)}`,
+    { method: "PUT", body: JSON.stringify({ version, ...input }) },
+    stepSchema
+  );
+}
+
+export function removeStep(applicationId: string, stepId: string, version: number): Promise<CareerResult<null>> {
+  return call(
+    `${stepsPath(applicationId)}/${encodeURIComponent(stepId)}?version=${version}`,
+    { method: "DELETE" },
+    z.null().optional().transform(() => null)
+  );
+}
+
+/** Must list every current step; a stale list is rejected with 409. */
+export function reorderSteps(applicationId: string, stepIds: string[]): Promise<CareerResult<Step[]>> {
+  return call(
+    `${stepsPath(applicationId)}/order`,
+    { method: "PUT", body: JSON.stringify({ stepIds }) },
+    z.array(stepSchema)
+  );
 }
