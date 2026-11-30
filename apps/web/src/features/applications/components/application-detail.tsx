@@ -15,12 +15,12 @@ import {
   updateApplication,
   type CareerResult,
 } from "../lib/career-client";
+import { describeEvent } from "../lib/timeline-text";
 import { useRefetchOnFocus } from "../lib/use-refetch-on-focus";
 import { toApplicationInput, type ApplicationFormValues } from "../schemas/application-form-schema";
 import {
   APPLICATION_STATUSES,
   statusLabels,
-  stepStateLabels,
   workModeLabels,
   type ApplicationDetail as Detail,
   type ApplicationStatus,
@@ -39,34 +39,6 @@ type LoadState =
   | { kind: "error"; message: string }
   | { kind: "ready"; application: Detail; timeline: TimelineEntry[] };
 
-function describe(entry: TimelineEntry): string {
-  switch (entry.type) {
-    case "CREATED":
-      return entry.toStatus ? `Added as ${statusLabels[entry.toStatus]}` : "Added";
-    case "UPDATED":
-      return "Details edited";
-    case "STATUS_CHANGED":
-      return entry.fromStatus && entry.toStatus
-        ? `Status: ${statusLabels[entry.fromStatus]} → ${statusLabels[entry.toStatus]}`
-        : "Status changed";
-    case "ARCHIVED":
-      return "Archived";
-    case "UNARCHIVED":
-      return "Restored from archive";
-    case "STEP_ADDED":
-      return `Step added: ${entry.stepName ?? "step"}`;
-    case "STEP_UPDATED":
-      return `Step edited: ${entry.stepName ?? "step"}`;
-    case "STEP_STATE_CHANGED":
-      return entry.fromStepState && entry.toStepState
-        ? `${entry.stepName ?? "Step"}: ${stepStateLabels[entry.fromStepState]} → ${stepStateLabels[entry.toStepState]}`
-        : `${entry.stepName ?? "Step"} progress changed`;
-    case "STEP_REMOVED":
-      return `Step removed: ${entry.stepName ?? "step"}`;
-    case "STEPS_REORDERED":
-      return "Steps reordered";
-  }
-}
 
 function formatDateTime(value: string): string {
   const date = new Date(value);
@@ -363,7 +335,7 @@ export function ApplicationDetail({ id }: { id: string }) {
             {state.timeline.map((entry, index) => (
               <li key={`${entry.occurredAt}-${index}`} className="relative">
                 <span aria-hidden="true" className="absolute top-1.5 -left-[25px] h-2 w-2 rounded-full bg-primary" />
-                <p className="text-sm">{describe(entry)}</p>
+                <p className="text-sm">{describeEvent(entry)}</p>
                 <p className="text-xs text-muted-foreground">{formatDateTime(entry.occurredAt)}</p>
               </li>
             ))}

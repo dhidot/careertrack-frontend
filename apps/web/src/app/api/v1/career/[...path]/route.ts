@@ -40,6 +40,7 @@ const ROUTES: {
     methods: ["GET", "POST"],
     query: ["archived", "status", "q", "page", "size"],
   },
+  { pattern: /^dashboard$/, methods: ["GET"] },
   { pattern: /^applications\/board$/, methods: ["GET"], query: ["perColumn"] },
   { pattern: new RegExp(`^applications/${UUID}$`), methods: ["GET", "PUT"] },
   { pattern: new RegExp(`^applications/${UUID}/status$`), methods: ["PATCH"] },

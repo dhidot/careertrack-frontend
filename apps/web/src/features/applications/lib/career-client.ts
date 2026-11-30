@@ -8,12 +8,14 @@ import {
   applicationDetailSchema,
   applicationSummarySchema,
   boardSchema,
+  dashboardSchema,
   pageSchema,
   stepSchema,
   timelineEntrySchema,
   type ApplicationDetail,
   type ApplicationPage,
   type Board,
+  type DashboardData,
   type ApplicationStatus,
   type Step,
   type StepState,
@@ -137,6 +139,11 @@ export function listApplications(filters: ListFilters = {}): Promise<CareerResul
   params.set("size", String(filters.size ?? 20));
 
   return call(`applications?${params}`, { method: "GET" }, pageSchema(applicationSummarySchema));
+}
+
+/** Overview page numbers (pipeline, rates, agenda, recent activity). */
+export function getDashboard(): Promise<CareerResult<DashboardData>> {
+  return call("dashboard", { method: "GET" }, dashboardSchema);
 }
 
 /** Kanban board of active applications: seven status columns. */

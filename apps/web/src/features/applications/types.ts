@@ -152,3 +152,39 @@ export const boardSchema = z.object({
 
 export type Board = z.infer<typeof boardSchema>;
 export type BoardColumn = Board["columns"][number];
+
+export const dashboardSchema = z.object({
+  pipeline: z.array(z.object({ status: applicationStatusSchema, count: z.number().int().nonnegative() })),
+  active: z.number().int().nonnegative(),
+  inProgress: z.number().int().nonnegative(),
+  offers: z.number().int().nonnegative(),
+  appliedLast7Days: z.number().int().nonnegative(),
+  response: z.object({
+    sent: z.number().int().nonnegative(),
+    responded: z.number().int().nonnegative(),
+    rate: z.number().min(0).max(1).nullable().optional(),
+  }),
+  upcoming: z.array(
+    z.object({
+      applicationId: z.string().uuid(),
+      companyName: z.string(),
+      positionTitle: z.string(),
+      stepId: z.string().uuid(),
+      stepName: z.string(),
+      state: stepStateSchema,
+      scheduledAt: z.string(),
+      location: z.string().nullable().optional(),
+    })
+  ),
+  upcomingTotal: z.number().int().nonnegative(),
+  upcomingDays: z.number().int().positive(),
+  recentActivity: z.array(
+    timelineEntrySchema.extend({
+      applicationId: z.string().uuid(),
+      companyName: z.string(),
+      positionTitle: z.string(),
+    })
+  ),
+});
+
+export type DashboardData = z.infer<typeof dashboardSchema>;

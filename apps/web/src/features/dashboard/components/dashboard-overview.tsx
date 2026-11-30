@@ -1,246 +1,216 @@
+import Link from "next/link";
 
-import type {
-  ApplicationStatus,
-  DashboardData,
-} from "../types/dashboard";
+import { describeEvent, timeFromNow } from "@/features/applications/lib/timeline-text";
+import { statusLabels, type DashboardData } from "@/features/applications/types";
 
 type DashboardOverviewProps = {
   data: DashboardData;
   username?: string;
+  /** Injected in tests so relative times are stable. */
+  now?: Date;
 };
 
-const statusLabels: Record<ApplicationStatus, string> = {
-  APPLIED: "Applied",
-  SCREENING: "Screening",
-  INTERVIEW: "Interview",
-  OFFER: "Offer",
-  REJECTED: "Rejected",
-};
+function isHttpUrl(value: string | null | undefined): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
-const pipelineStatuses: ApplicationStatus[] = [
-  "APPLIED",
-  "SCREENING",
-  "INTERVIEW",
-  "OFFER",
-];
+function formatWhen(iso: string): { day: string; time: string } {
+  const date = new Date(iso);
+  return {
+    day: date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+    time: date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+  };
+}
 
-export function DashboardOverview({
-  data,
-  username = "there",
-}: DashboardOverviewProps) {
-  const applications = data.applications;
-
-  const countByStatus = (status: ApplicationStatus) =>
-    applications.filter((application) => application.status === status)
-      .length;
-
-  const total = applications.length;
-  const inProgress = applications.filter((application) =>
-    ["APPLIED", "SCREENING", "INTERVIEW"].includes(application.status)
-  ).length;
-  const interviews = countByStatus("INTERVIEW");
-  const offers = countByStatus("OFFER");
-
+export function DashboardOverview({ data, username = "there", now = new Date() }: DashboardOverviewProps) {
+  const rate = data.response.rate;
   const summary = [
-    { label: "Total Applications", value: total },
-    { label: "In Progress", value: inProgress },
-    { label: "Interviews", value: interviews },
-    { label: "Offers", value: offers },
+    {
+      label: "Active applications",
+      value: String(data.active),
+      caption: `${data.appliedLast7Days} sent in the last 7 days`,
+    },
+    { label: "In progress", value: String(data.inProgress), caption: "Applied or in process" },
+    { label: "Offers", value: String(data.offers), caption: "Waiting for your answer" },
+    {
+      label: "Response rate",
+      value: rate === null || rate === undefined ? "—" : `${Math.round(rate * 100)}%`,
+      caption:
+        data.response.sent === 0
+          ? "No applications sent yet"
+          : `${data.response.responded} of ${data.response.sent} sent got a reply`,
+    },
   ];
 
-  const recentApplications = [...applications]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 5);
-
-  const maxPipelineCount = Math.max(
-    1,
-    ...pipelineStatuses.map(countByStatus)
-  );
+  const isNewUser = data.active === 0 && data.recentActivity.length === 0 && data.response.sent === 0;
+  const maxCount = Math.max(1, ...data.pipeline.map((p) => p.count));
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-8 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">
-            Welcome back, {username}
-          </p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Your application overview
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Keep track of your opportunities and progress in one place.
-          </p>
+          <p className="text-sm text-muted-foreground">Welcome back, {username}</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Your application overview</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Where every opportunity stands right now.</p>
         </div>
-
-        <span className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-          Demo data
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {summary.map((item) => (
-          <div
-            key={item.label}
-            className="rounded-2xl border border-border bg-card p-5"
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/applications/board"
+            className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
           >
-            <p className="text-xs font-medium text-muted-foreground sm:text-sm">
-              {item.label}
-            </p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">
-              {item.value}
-            </p>
-          </div>
-        ))}
+            Open board
+          </Link>
+          <Link
+            href="/applications"
+            className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/80"
+          >
+            Add application
+          </Link>
+        </div>
       </div>
 
-      {total === 0 ? (
+      {isNewUser ? (
         <div
           data-testid="dashboard-empty-state"
           className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center"
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              className="h-7 w-7"
-            >
-              <rect x="3" y="6" width="18" height="15" rx="2" />
-              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
-            </svg>
-          </div>
-
-          <h3 className="mt-5 text-xl font-semibold">
-            Your journey starts here
-          </h3>
+          <h3 className="text-xl font-semibold">Your journey starts here</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            Once you add your first job application, your pipeline and
-            recent activity will appear here.
+            Add the first job you are interested in. Your pipeline, upcoming interviews and progress will show up here.
           </p>
-
-          <button
-            type="button"
-            disabled
-            title="Application management is coming soon"
-            className="mt-6 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground opacity-60"
+          <Link
+            href="/applications"
+            className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
           >
-            Add application — Coming soon
-          </button>
+            Add your first application
+          </Link>
         </div>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-5">
-          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-2">
-            <div>
-              <h3 className="text-base font-semibold">
-                Application pipeline
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Current applications by stage
-              </p>
-            </div>
-
-            <div className="mt-7 space-y-6">
-              {pipelineStatuses.map((status) => {
-                const count = countByStatus(status);
-                const percentage = (count / maxPipelineCount) * 100;
-
-                return (
-                  <div key={status} className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span>{statusLabels[status]}</span>
-                      <span className="font-medium tabular-nums">
-                        {count}
-                      </span>
-                    </div>
-
-                    <div
-                      role="progressbar"
-                      aria-label={`${statusLabels[status]} applications`}
-                      aria-valuemin={0}
-                      aria-valuemax={maxPipelineCount}
-                      aria-valuenow={count}
-                      className="h-2 overflow-hidden rounded-full bg-muted"
-                    >
-                      <div
-                        className="h-full rounded-full bg-primary transition-[width]"
-                        style={{ width: `${percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <p className="mt-7 text-xs text-muted-foreground">
-              Rejected applications are excluded from the active pipeline.
-            </p>
-          </section>
-
-          <section className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold">
-                  Recent applications
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Your latest application updates
-                </p>
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {summary.map((item) => (
+              <div key={item.label} className="rounded-2xl border border-border bg-card p-5">
+                <p className="text-xs font-medium text-muted-foreground sm:text-sm">{item.label}</p>
+                <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{item.value}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{item.caption}</p>
               </div>
+            ))}
+          </div>
 
-              <span className="rounded-lg bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                Latest 5
-              </span>
-            </div>
+          <div className="grid gap-5 xl:grid-cols-5">
+            <section aria-labelledby="pipeline-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-2">
+              <h3 id="pipeline-title" className="text-base font-semibold">
+                Pipeline
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">Active applications by status</p>
 
-            <div className="mt-5 divide-y divide-border">
-              {recentApplications.map((application) => (
-                <div
-                  key={application.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
-                      {application.position}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {application.company}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Updated {application.updatedAt}
-                    </p>
-                  </div>
+              <ul className="mt-6 space-y-4">
+                {data.pipeline.map((row) => (
+                  <li key={row.status} data-status={row.status}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span>{statusLabels[row.status]}</span>
+                      <span className="font-medium tabular-nums">{row.count}</span>
+                    </div>
+                    <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                      {row.count > 0 && (
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${(row.count / maxCount) * 100}%` }}
+                        />
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-                  <span className="shrink-0 rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
-                    {statusLabels[application.status]}
-                  </span>
+            <div className="space-y-5 xl:col-span-3">
+              <section aria-labelledby="upcoming-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 id="upcoming-title" className="text-base font-semibold">
+                    Upcoming
+                  </h3>
+                  <span className="text-xs text-muted-foreground">Next {data.upcomingDays} days</span>
                 </div>
-              ))}
+
+                {data.upcoming.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Nothing scheduled. Add a date to a step (an interview or a test) and it shows up here.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-border">
+                    {data.upcoming.map((item) => {
+                      const when = formatWhen(item.scheduledAt);
+                      return (
+                        <li key={item.stepId} className="flex gap-4 py-3 first:pt-0 last:pb-0">
+                          <div className="w-20 shrink-0 text-xs">
+                            <p className="font-semibold text-step-current">{when.day}</p>
+                            <p className="text-muted-foreground tabular-nums">{when.time}</p>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <Link href={`/applications/${item.applicationId}`} className="font-medium hover:underline">
+                              {item.stepName}
+                            </Link>
+                            <p className="truncate text-sm text-muted-foreground">
+                              {item.companyName} · {item.positionTitle}
+                            </p>
+                            {item.location &&
+                              (isHttpUrl(item.location) ? (
+                                <a
+                                  href={item.location}
+                                  target="_blank"
+                                  rel="noopener noreferrer nofollow"
+                                  className="block truncate text-xs text-primary underline-offset-4 hover:underline"
+                                >
+                                  {item.location}
+                                </a>
+                              ) : (
+                                <p className="truncate text-xs text-muted-foreground">{item.location}</p>
+                              ))}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {data.upcomingTotal > data.upcoming.length && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    +{data.upcomingTotal - data.upcoming.length} more in the next {data.upcomingDays} days
+                  </p>
+                )}
+              </section>
+
+              <section aria-labelledby="activity-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <h3 id="activity-title" className="text-base font-semibold">
+                  Recent activity
+                </h3>
+                {data.recentActivity.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted-foreground">No activity yet.</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-border">
+                    {data.recentActivity.map((event, index) => (
+                      <li key={`${event.applicationId}-${event.occurredAt}-${index}`} className="py-3 first:pt-0 last:pb-0">
+                        <Link href={`/applications/${event.applicationId}`} className="group block">
+                          <p className="text-sm group-hover:underline">{describeEvent(event)}</p>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {event.companyName} · {event.positionTitle} · {timeFromNow(event.occurredAt, now)}
+                          </p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
-          </section>
-        </div>
+          </div>
+        </>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
-        <div>
-          <h3 className="text-sm font-semibold">
-            Ready for your next opportunity?
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Application management will be available in an upcoming sprint.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled
-          title="Coming soon"
-          className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground opacity-60"
-        >
-          + Add application
-        </button>
-      </div>
     </section>
   );
 }

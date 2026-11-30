@@ -218,4 +218,17 @@ describe("career BFF proxy", () => {
     const post = await POST(request("applications/board", { method: "POST", body: "{}" }), ctx("applications/board"));
     expect(post.status).toBe(405);
   });
+
+  it("forwards the dashboard route without query parameters, GET only", async () => {
+    fetchMock.mockResolvedValueOnce(upstream(200, { code: "200", message: "OK", data: {} }));
+
+    const response = await GET(request("dashboard?owner=someone-else"), ctx("dashboard"));
+
+    expect(response.status).toBe(200);
+    const target = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(target.pathname).toBe("/api/career/dashboard");
+    expect(target.search).toBe("");
+
+    expect((await POST(request("dashboard", { method: "POST", body: "{}" }), ctx("dashboard"))).status).toBe(405);
+  });
 });
