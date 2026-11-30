@@ -72,10 +72,53 @@ export const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
     totalPages: z.number(),
   });
 
+export const STEP_STATES = ["PENDING", "IN_PROGRESS", "PASSED", "FAILED", "SKIPPED"] as const;
+export const stepStateSchema = z.enum(STEP_STATES);
+export type StepState = z.infer<typeof stepStateSchema>;
+
+export const stepStateLabels: Record<StepState, string> = {
+  PENDING: "Not started",
+  IN_PROGRESS: "In progress",
+  PASSED: "Passed",
+  FAILED: "Failed",
+  SKIPPED: "Skipped",
+};
+
+export const MAX_STEPS = 30;
+
+export const stepSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  position: z.number().int().nonnegative(),
+  state: stepStateSchema,
+  scheduledAt: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
+  note: z.string().nullable().optional(),
+  version: z.number().int().nonnegative(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type Step = z.infer<typeof stepSchema>;
+
 export const timelineEntrySchema = z.object({
-  type: z.enum(["CREATED", "UPDATED", "STATUS_CHANGED", "ARCHIVED", "UNARCHIVED"]),
+  type: z.enum([
+    "CREATED",
+    "UPDATED",
+    "STATUS_CHANGED",
+    "ARCHIVED",
+    "UNARCHIVED",
+    "STEP_ADDED",
+    "STEP_UPDATED",
+    "STEP_STATE_CHANGED",
+    "STEP_REMOVED",
+    "STEPS_REORDERED",
+  ]),
   fromStatus: applicationStatusSchema.nullable().optional(),
   toStatus: applicationStatusSchema.nullable().optional(),
+  stepName: z.string().nullable().optional(),
+  fromStepState: stepStateSchema.nullable().optional(),
+  toStepState: stepStateSchema.nullable().optional(),
   occurredAt: z.string(),
 });
 

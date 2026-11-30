@@ -19,6 +19,7 @@ import { toApplicationInput, type ApplicationFormValues } from "../schemas/appli
 import {
   APPLICATION_STATUSES,
   statusLabels,
+  stepStateLabels,
   workModeLabels,
   type ApplicationDetail as Detail,
   type ApplicationStatus,
@@ -27,6 +28,7 @@ import {
 import { ApplicationForm, selectClassName } from "./application-form";
 import { formatDate } from "./applications-list";
 import { StatusBadge } from "./status-badge";
+import { StepsPanel } from "./steps-panel";
 
 type LoadState =
   | { kind: "loading" }
@@ -48,6 +50,18 @@ function describe(entry: TimelineEntry): string {
       return "Archived";
     case "UNARCHIVED":
       return "Restored from archive";
+    case "STEP_ADDED":
+      return `Step added: ${entry.stepName ?? "step"}`;
+    case "STEP_UPDATED":
+      return `Step edited: ${entry.stepName ?? "step"}`;
+    case "STEP_STATE_CHANGED":
+      return entry.fromStepState && entry.toStepState
+        ? `${entry.stepName ?? "Step"}: ${stepStateLabels[entry.fromStepState]} → ${stepStateLabels[entry.toStepState]}`
+        : `${entry.stepName ?? "Step"} progress changed`;
+    case "STEP_REMOVED":
+      return `Step removed: ${entry.stepName ?? "step"}`;
+    case "STEPS_REORDERED":
+      return "Steps reordered";
   }
 }
 
@@ -142,6 +156,14 @@ export function ApplicationDetail({ id }: { id: string }) {
       setServerErrors(result.fieldErrors);
     }
     return false;
+  }
+
+  /** Steps changed: refresh only the history, the application itself did not change. */
+  async function refreshTimeline() {
+    const timeline = await getTimeline(id);
+    if (timeline.ok) {
+      setState((previous) => (previous.kind === "ready" ? { ...previous, timeline: timeline.data } : previous));
+    }
   }
 
   if (state.kind === "loading") {
@@ -311,6 +333,13 @@ export function ApplicationDetail({ id }: { id: string }) {
           </dl>
         </div>
       )}
+
+      <StepsPanel
+        applicationId={a.id}
+        status={a.status}
+        onActivity={() => void refreshTimeline()}
+        onApplyStatus={(status) => applyChange(() => changeStatus(a.id, a.version, status))}
+      />
 
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <h3 className="text-base font-semibold">History</h3>

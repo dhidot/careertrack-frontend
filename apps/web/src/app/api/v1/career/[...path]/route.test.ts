@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NextRequest } from "next/server";
 
-import { GET, PATCH, POST, PUT } from "./route";
+import { DELETE, GET, PATCH, POST, PUT } from "./route";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -162,5 +162,44 @@ describe("career BFF proxy", () => {
 
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect((await GET(request("applications"), ctx("applications"))).status).toBe(503);
+  });
+
+  it("forwards step routes, including DELETE with only the version query and no body", async () => {
+    const STEP = "9b2d4c1e-7f3a-4e5b-8c6d-1a2b3c4d5e6f";
+    fetchMock.mockResolvedValueOnce(upstream(200, { code: "200", message: "Deleted", data: null }));
+
+    const path = `applications/${ID}/steps/${STEP}?version=3&evil=1`;
+    const response = await DELETE(request(path, { method: "DELETE" }), ctx(path));
+
+    expect(response.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0];
+    const target = new URL(String(url));
+    expect(target.pathname).toBe(`/api/career/applications/${ID}/steps/${STEP}`);
+    expect(target.searchParams.get("version")).toBe("3");
+    expect(target.searchParams.has("evil")).toBe(false);
+    expect(init?.method).toBe("DELETE");
+    expect(init?.body).toBeUndefined();
+
+    fetchMock.mockResolvedValueOnce(upstream(200, { code: "200", message: "OK", data: [] }));
+    const order = `applications/${ID}/steps/order`;
+    const reordered = await PUT(
+      request(order, { method: "PUT", body: JSON.stringify({ stepIds: [STEP] }) }),
+      ctx(order)
+    );
+    expect(reordered.status).toBe(200);
+  });
+
+  it("rejects DELETE outside step routes and cross-origin step deletes", async () => {
+    const app = `applications/${ID}`;
+    expect((await DELETE(request(app, { method: "DELETE" }), ctx(app))).status).toBe(405);
+
+    const step = `applications/${ID}/steps/${ID}`;
+    const cross = await DELETE(request(step, { method: "DELETE", origin: "https://evil.example" }), ctx(step));
+    expect(cross.status).toBe(403);
+
+    const orderGet = `applications/${ID}/steps/order`;
+    expect((await GET(request(orderGet), ctx(orderGet))).status).toBe(405);
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

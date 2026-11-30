@@ -25,9 +25,11 @@ const MAX_BODY_BYTES = 16 * 1024;
 
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
-type Method = "GET" | "POST" | "PUT" | "PATCH";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** path pattern → allowed methods (+ allowed query params for GET). */
+const HAS_BODY: Method[] = ["POST", "PUT", "PATCH"];
+
+/** path pattern → allowed methods (+ allowed query params). */
 const ROUTES: {
   pattern: RegExp;
   methods: Method[];
@@ -42,6 +44,14 @@ const ROUTES: {
   { pattern: new RegExp(`^applications/${UUID}/status$`), methods: ["PATCH"] },
   { pattern: new RegExp(`^applications/${UUID}/archive$`), methods: ["POST"] },
   { pattern: new RegExp(`^applications/${UUID}/timeline$`), methods: ["GET"] },
+  { pattern: new RegExp(`^applications/${UUID}/steps$`), methods: ["GET", "POST"] },
+  { pattern: new RegExp(`^applications/${UUID}/steps/order$`), methods: ["PUT"] },
+  {
+    pattern: new RegExp(`^applications/${UUID}/steps/${UUID}$`),
+    methods: ["PUT", "DELETE"],
+    // DELETE carries the expected version as a query parameter.
+    query: ["version"],
+  },
 ];
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -115,7 +125,7 @@ async function proxy(
 
   let body: string | undefined;
 
-  if (method !== "GET") {
+  if (HAS_BODY.includes(method)) {
     const parsed = await readJsonBody(request);
     if (!parsed.ok) {
       return errorResponse(parsed.message, parsed.status);
@@ -195,4 +205,8 @@ export function PUT(request: NextRequest, context: RouteContext) {
 
 export function PATCH(request: NextRequest, context: RouteContext) {
   return proxy(request, context, "PATCH");
+}
+
+export function DELETE(request: NextRequest, context: RouteContext) {
+  return proxy(request, context, "DELETE");
 }

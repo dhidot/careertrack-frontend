@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getSession = vi.fn();
 vi.mock("@/features/auth/lib/session-client", () => ({ getSession: () => getSession() }));
 
-import { changeStatus, createApplication, getApplication } from "./career-client";
+import { changeStatus, createApplication, getApplication, removeStep, updateStep } from "./career-client";
 
 const fetchMock = vi.fn<typeof fetch>();
 const ID = "3f6f1d5e-8a39-4c35-9a59-0d3c4a1f2b7c";
@@ -120,5 +120,25 @@ describe("career client", () => {
     const result = await getApplication(ID);
 
     expect(!result.ok && result.kind).toBe("unavailable");
+  });
+
+  it("deletes a step with the version in the query and no body", async () => {
+    fetchMock.mockResolvedValueOnce(respond(200, { code: "200", message: "Deleted", data: null }));
+
+    const result = await removeStep(ID, "9b2d4c1e-7f3a-4e5b-8c6d-1a2b3c4d5e6f", 4);
+
+    expect(result).toEqual({ ok: true, data: null });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(`/api/v1/career/applications/${ID}/steps/9b2d4c1e-7f3a-4e5b-8c6d-1a2b3c4d5e6f?version=4`);
+    expect(init?.method).toBe("DELETE");
+    expect(init?.body).toBeUndefined();
+  });
+
+  it("distinguishes a missing step from a missing application", async () => {
+    fetchMock.mockResolvedValueOnce(respond(404, { code: "404", message: "Step not found" }));
+
+    const result = await updateStep(ID, ID, 0, { name: "A", state: "PASSED", scheduledAt: null, location: null, note: null });
+
+    expect(!result.ok && result.kind).toBe("step-not-found");
   });
 });
