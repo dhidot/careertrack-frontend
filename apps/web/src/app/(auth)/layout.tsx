@@ -24,7 +24,7 @@ export default function AuthLayout({
         <div className="max-w-xl space-y-10">
           <div className="space-y-6">
             <p className="text-xs font-semibold tracking-[0.18em] text-primary">
-              YOUR NEXT CHAPTER / 001
+              YOUR NEXT CHAPTER
             </p>
 
             <h1 className="text-[clamp(3rem,4.3vw,5rem)] font-semibold leading-[1.05] tracking-[-0.055em]">
