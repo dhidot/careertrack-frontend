@@ -111,19 +111,19 @@ describe("CareerTrack Landing Page", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Everything in one place.",
+        name: "Steps that match the company.",
       })
     ).toBeInTheDocument();
 
     expect(
       screen.getByRole("heading", {
-        name: "See where you stand.",
+        name: "Know where you are now.",
       })
     ).toBeInTheDocument();
 
     expect(
       screen.getByRole("heading", {
-        name: "Make your next move.",
+        name: "Drag to update.",
       })
     ).toBeInTheDocument();
   });
@@ -152,5 +152,12 @@ describe("CareerTrack Landing Page", () => {
         name: "Toggle color theme",
       })
     ).toBeInTheDocument();
+  });
+  it("shows no numbered section labels", () => {
+    const { container } = render(<HomePage />);
+
+    expect(container.textContent).not.toMatch(
+      /\/\s*0\d|0\d\s*\//
+    );
   });
 });

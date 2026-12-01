@@ -19,43 +19,37 @@ export const metadata: Metadata = {
 
 const features = [
   {
-    number: "01",
     symbol: "▦",
-    title: "Everything in one place.",
+    title: "Steps that match the company.",
     description:
-      "Keep opportunities, companies, and application details organized in one workspace.",
+      "Every company runs its own process. Write the stages yourself: psychotest, HR interview, user interview, whatever comes next.",
   },
   {
-    number: "02",
     symbol: "↗",
-    title: "See where you stand.",
+    title: "Know where you are now.",
     description:
-      "Follow each application through its stages and focus on opportunities that matter.",
+      "A tracker shows what you have passed, what is in progress, and where a process stopped.",
   },
   {
-    number: "03",
     symbol: "◎",
-    title: "Make your next move.",
+    title: "Drag to update.",
     description:
-      "Stay prepared for interviews, reflect on your progress, and keep moving forward.",
+      "Move an application across the board to change its status, with a mouse, touch, or the keyboard.",
   },
 ];
 
 const workflow = [
   {
-    number: "01",
-    title: "Capture",
-    description: "Add the opportunities you care about.",
+    title: "Add it",
+    description: "Company, role, status. Saved in seconds.",
   },
   {
-    number: "02",
-    title: "Organize",
-    description: "Keep track of every application stage.",
+    title: "Track the steps",
+    description: "Mark each stage as it happens, with dates for what is coming up.",
   },
   {
-    number: "03",
-    title: "Move forward",
-    description: "Know what deserves your attention next.",
+    title: "Move it forward",
+    description: "Your overview shows what is active and which interviews are next.",
   },
 ];
 
@@ -173,10 +167,10 @@ export default function HomePage() {
                 <p
                   className={`${styles.heroDescription} max-w-lg text-base leading-8 text-muted-foreground sm:text-lg`}
                 >
-                  Less time juggling spreadsheets.
-                  More time making moves that matter.
-                  CareerTrack brings clarity to every
-                  step of your job search.
+                  Give every application its own steps,
+                  see where you are now, and move it
+                  along a board as things change.
+                  No more spreadsheets.
                 </p>
               </div>
 
@@ -243,7 +237,7 @@ export default function HomePage() {
               className={`${styles.scrollReveal} mb-14 max-w-2xl space-y-5`}
             >
               <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-                WHY CAREERTRACK / 001
+                WHY CAREERTRACK
               </p>
 
               <h2
@@ -265,18 +259,15 @@ export default function HomePage() {
             <div className="grid gap-4 md:grid-cols-3">
               {features.map((feature) => (
                 <article
-                  key={feature.number}
+                  key={feature.title}
                   className={`${styles.featureCard} ${styles.scrollReveal} flex min-h-72 flex-col rounded-2xl border border-border bg-card p-7`}
                 >
-                  <div className="flex items-start justify-between">
-                    <span className="flex size-12 items-center justify-center rounded-xl bg-secondary text-2xl text-primary">
-                      {feature.symbol}
-                    </span>
-
-                    <span className="text-xs text-muted-foreground">
-                      / {feature.number}
-                    </span>
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-12 items-center justify-center rounded-xl bg-secondary text-2xl text-primary"
+                  >
+                    {feature.symbol}
+                  </span>
 
                   <div className="mt-auto space-y-3 pt-12">
                     <h3 className="text-xl font-semibold tracking-tight">
@@ -307,7 +298,7 @@ export default function HomePage() {
               className={`${styles.scrollReveal} mb-14 space-y-5`}
             >
               <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-                THE PROCESS / 002
+                HOW IT WORKS
               </p>
 
               <h2
@@ -323,15 +314,16 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid gap-8 md:grid-cols-3">
+            <ol className="grid gap-8 md:grid-cols-3">
               {workflow.map((step) => (
-                <div
-                  key={step.number}
+                <li
+                  key={step.title}
                   className={`${styles.workflowItem} ${styles.scrollReveal} border-t border-border pt-6`}
                 >
-                  <p className="mb-12 text-sm font-medium text-primary">
-                    {step.number} /
-                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="mb-12 block size-2.5 rounded-full bg-primary"
+                  />
 
                   <h3 className="mb-3 text-2xl font-semibold tracking-tight">
                     {step.title}
@@ -340,9 +332,9 @@ export default function HomePage() {
                   <p className="text-sm leading-7 text-muted-foreground">
                     {step.description}
                   </p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
@@ -360,7 +352,7 @@ export default function HomePage() {
             className={`${styles.scrollReveal} relative mx-auto flex max-w-4xl flex-col items-center gap-8 px-5 text-center sm:px-8`}
           >
             <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-              YOUR NEXT MOVE / 003
+              YOUR NEXT MOVE
             </p>
 
             <h2 className="text-4xl font-semibold leading-[1.1] tracking-[-0.06em] sm:text-6xl">
