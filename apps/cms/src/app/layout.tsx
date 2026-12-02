@@ -19,11 +19,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: {
     default: "CareerTrack Admin",
-    template: "%s | CareerTrack CMS",
+    template: "%s | CareerTrack Admin",
   },
   description:
-    "CareerTrack administration portal for user management, system monitoring, and audit operations.",
-  applicationName: "CareerTrack CMS",
+    "Panel admin CareerTrack.",
+  applicationName: "CareerTrack Admin",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -31,7 +32,7 @@ export default function RootLayout({
 }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="id"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
