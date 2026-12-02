@@ -50,3 +50,11 @@ export async function signOut(): Promise<boolean> {
 export function goTo(path: "/" | "/login") {
   window.location.replace(path);
 }
+
+/**
+ * Not location.reload(): after following a link from another site, a
+ * reload would still leave out the SameSite=Strict cookies.
+ */
+export function reloadPage() {
+  window.location.replace(window.location.pathname + window.location.search);
+}

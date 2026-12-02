@@ -6,12 +6,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   goTo: vi.fn(),
+  reloadPage: vi.fn(),
   recoverSession: vi.fn(),
   signOut: vi.fn(),
   getServerSession: vi.fn(),
-  redirect: vi.fn((path: string) => {
-    throw new Error(`redirect ${path}`);
-  }),
+  usePathname: () => "/",
 }));
 vi.mock("../lib/session-client", () => mocks);
 vi.mock("../lib/session-server", () => mocks);
@@ -86,16 +85,17 @@ it("shows admin content only to an administrator", async () => {
   }
 
   mocks.getServerSession.mockResolvedValue({ status: "unauthenticated" });
-  await expect(SessionGuard({ children: "rahasia" })).rejects.toThrow("redirect /session/recover");
+  mocks.recoverSession.mockResolvedValue("ok");
+  render(await SessionGuard({ children: "rahasia" }));
+  expect(screen.queryByText("rahasia")).toBeNull();
+  await waitFor(() => expect(mocks.reloadPage).toHaveBeenCalled());
 });
 
-it.each([
-  ["ok", "/"],
-  ["unauthenticated", "/login"],
-])("recovery result %s goes to %s", async (result, path) => {
-  mocks.recoverSession.mockResolvedValue(result);
+it("goes to the login page when the session cannot be renewed", async () => {
+  mocks.recoverSession.mockResolvedValue("unauthenticated");
   render(<SessionRecovery />);
-  await waitFor(() => expect(mocks.goTo).toHaveBeenCalledWith(path));
+  await waitFor(() => expect(mocks.goTo).toHaveBeenCalledWith("/login"));
+  expect(mocks.reloadPage).not.toHaveBeenCalled();
 });
 
 it("recovery stays put when Auth is down", async () => {

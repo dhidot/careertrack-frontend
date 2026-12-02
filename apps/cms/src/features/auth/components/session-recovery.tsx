@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { goTo, recoverSession } from "../lib/session-client";
+import { goTo, recoverSession, reloadPage } from "../lib/session-client";
 import { SignOutButton } from "./sign-out-button";
 import { StatusPage } from "./status-page";
 
@@ -13,7 +13,7 @@ export function SessionRecovery() {
     let active = true;
     void recoverSession().then((result) => {
       if (!active) return;
-      if (result === "ok") goTo("/");
+      if (result === "ok") reloadPage();
       else if (result === "unauthenticated") goTo("/login");
       else setProblem(result);
     });

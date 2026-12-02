@@ -97,7 +97,7 @@ function endpoint(path: string): URL {
   return new URL(path, base);
 }
 
-async function call(
+export async function call(
   method: "GET" | "POST",
   path: string,
   options: { accessToken?: string; body?: unknown; headers?: Headers } = {}
