@@ -4,7 +4,17 @@
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-export function ThemeToggle() {
+const ENGLISH = {
+  toLight: "Switch to light mode",
+  toDark: "Switch to dark mode",
+  loading: "Change color theme",
+};
+
+export function ThemeToggle({
+  labels = ENGLISH,
+}: {
+  labels?: typeof ENGLISH;
+}) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -13,6 +23,11 @@ export function ThemeToggle() {
   }, []);
 
   const isDark = resolvedTheme === "dark";
+  const label = !mounted
+    ? labels.loading
+    : isDark
+      ? labels.toLight
+      : labels.toDark;
 
   return (
     <button
@@ -22,16 +37,8 @@ export function ThemeToggle() {
         setTheme(isDark ? "light" : "dark");
       }}
       disabled={!mounted}
-      aria-label={
-        mounted
-          ? `Switch to ${isDark ? "light" : "dark"} mode`
-          : "Change color theme"
-      }
-      title={
-        mounted
-          ? `Switch to ${isDark ? "light" : "dark"} mode`
-          : "Change color theme"
-      }
+      aria-label={label}
+      title={label}
       className="
         inline-flex h-10 w-10 shrink-0
         items-center justify-center
