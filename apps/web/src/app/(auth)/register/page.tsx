@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { AuthEyebrow } from "@/features/auth/components/auth-eyebrow";
 import { RegisterForm } from "@/features/auth/components/register-form";
 
 export const metadata: Metadata = {
@@ -13,9 +14,7 @@ export default function RegisterPage() {
   return (
     <div className="w-full">
       <div className="mb-9 space-y-3">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-          GET STARTED — 01
-        </p>
+        <AuthEyebrow>GET STARTED</AuthEyebrow>
 
         <h2 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
           Create your account
