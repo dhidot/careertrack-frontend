@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 
+import { AuthEyebrow } from "@/features/auth/components/auth-eyebrow";
 import { VerifyEmailFlow } from "@/features/auth/components/verify-email-flow";
 
 export const metadata: Metadata = {
@@ -22,9 +23,7 @@ export default function VerifyEmailPage() {
       ==================================== */}
 
       <div className="mb-9 space-y-3">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-          ACCOUNT ACTIVATION — 03
-        </p>
+        <AuthEyebrow>ACCOUNT ACTIVATION</AuthEyebrow>
 
         <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
           One step closer.

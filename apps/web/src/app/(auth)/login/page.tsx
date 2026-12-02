@@ -2,6 +2,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
+import { AuthEyebrow } from "@/features/auth/components/auth-eyebrow";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { VerifiedNotice } from "@/features/auth/components/verified-notice";
 
@@ -18,9 +19,7 @@ export default function LoginPage() {
       ==================================== */}
 
       <div className="mb-9 space-y-3">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary">
-          WELCOME BACK — 02
-        </p>
+        <AuthEyebrow>GOOD TO SEE YOU</AuthEyebrow>
 
         <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
           Welcome back
