@@ -7,6 +7,8 @@ export default defineConfig({
 
   resolve: {
     alias: {
+      // Next.js provides this package; tests only need an empty stand-in.
+      "server-only": fileURLToPath(new URL("./src/test/server-only.ts", import.meta.url)),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
