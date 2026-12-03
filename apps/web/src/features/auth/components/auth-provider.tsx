@@ -16,6 +16,8 @@ import {
   type SessionResult,
   type SessionUser,
 } from "../lib/session-client";
+import { navigateToLogin } from "../lib/session-navigation";
+import { onSignedOutElsewhere } from "../lib/session-sync";
 
 type AuthStatus =
   | "loading"
@@ -77,6 +79,8 @@ export function AuthProvider({
       active = false;
     };
   }, [applySession]);
+
+  useEffect(() => onSignedOutElsewhere(navigateToLogin), []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
