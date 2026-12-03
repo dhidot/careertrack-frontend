@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   changeStatus: vi.fn(),
   setArchived: vi.fn(),
   updateApplication: vi.fn(),
+  listNotes: vi.fn(),
   listSteps: vi.fn(),
   addStep: vi.fn(),
   updateStep: vi.fn(),
@@ -54,6 +55,7 @@ function page(items: unknown[]) {
 
 beforeEach(() => {
   api.listSteps.mockResolvedValue({ ok: true, data: [] });
+  api.listNotes.mockResolvedValue({ ok: true, data: [] });
   api.getTimeline.mockResolvedValue({
     ok: true,
     data: [{ type: "CREATED", fromStatus: null, toStatus: "APPLIED", occurredAt: "2026-11-20T01:00:00Z" }],

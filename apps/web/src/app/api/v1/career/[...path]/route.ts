@@ -54,6 +54,12 @@ const ROUTES: {
     // DELETE carries the expected version as a query parameter.
     query: ["version"],
   },
+  { pattern: new RegExp(`^applications/${UUID}/notes$`), methods: ["GET", "POST"] },
+  {
+    pattern: new RegExp(`^applications/${UUID}/notes/${UUID}$`),
+    methods: ["PUT", "DELETE"],
+    query: ["version"],
+  },
 ];
 
 type RouteContext = { params: Promise<{ path: string[] }> };

@@ -9,6 +9,7 @@ import {
   applicationSummarySchema,
   boardSchema,
   dashboardSchema,
+  noteSchema,
   pageSchema,
   stepSchema,
   timelineEntrySchema,
@@ -17,6 +18,7 @@ import {
   type Board,
   type DashboardData,
   type ApplicationStatus,
+  type Note,
   type Step,
   type StepState,
   type TimelineEntry,
@@ -35,6 +37,7 @@ export type CareerResult<T> =
         | "unauthenticated"
         | "not-found"
         | "step-not-found"
+        | "note-not-found"
         | "conflict"
         | "invalid"
         | "rate-limited"
@@ -106,6 +109,9 @@ async function call<T>(
     case 401:
       return { ok: false, kind: "unauthenticated", message: "Your session has ended. Please sign in again." };
     case 404:
+      if (message === "Note not found") {
+        return { ok: false, kind: "note-not-found", message: "This note no longer exists. Reload to see the latest notes." };
+      }
       return message === "Step not found"
         ? { ok: false, kind: "step-not-found", message: "This step no longer exists. Reload to see the latest steps." }
         : { ok: false, kind: "not-found", message: "Application not found" };
@@ -261,5 +267,43 @@ export function reorderSteps(applicationId: string, stepIds: string[]): Promise<
     `${stepsPath(applicationId)}/order`,
     { method: "PUT", body: JSON.stringify({ stepIds }) },
     z.array(stepSchema)
+  );
+}
+
+// ------------------------------------------------------------------
+// Notes
+// ------------------------------------------------------------------
+
+function notesPath(applicationId: string): string {
+  return `applications/${encodeURIComponent(applicationId)}/notes`;
+}
+
+/** Newest first. */
+export function listNotes(applicationId: string): Promise<CareerResult<Note[]>> {
+  return call(notesPath(applicationId), { method: "GET" }, z.array(noteSchema));
+}
+
+export function addNote(applicationId: string, body: string): Promise<CareerResult<Note>> {
+  return call(notesPath(applicationId), { method: "POST", body: JSON.stringify({ body }) }, noteSchema);
+}
+
+export function updateNote(
+  applicationId: string,
+  noteId: string,
+  version: number,
+  body: string
+): Promise<CareerResult<Note>> {
+  return call(
+    `${notesPath(applicationId)}/${encodeURIComponent(noteId)}`,
+    { method: "PUT", body: JSON.stringify({ version, body }) },
+    noteSchema
+  );
+}
+
+export function removeNote(applicationId: string, noteId: string, version: number): Promise<CareerResult<null>> {
+  return call(
+    `${notesPath(applicationId)}/${encodeURIComponent(noteId)}?version=${version}`,
+    { method: "DELETE" },
+    z.null().optional().transform(() => null)
   );
 }
