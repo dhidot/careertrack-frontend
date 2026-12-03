@@ -127,6 +127,20 @@ export const noteSchema = z.object({
 
 export type Note = z.infer<typeof noteSchema>;
 
+/** Mirrors career-service limits. */
+export const MAX_TEMPLATES = 20;
+
+export const stepTemplateSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  stepNames: z.array(z.string()),
+  version: z.number().int().nonnegative(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type StepTemplate = z.infer<typeof stepTemplateSchema>;
+
 export const timelineEntrySchema = z.object({
   type: z.enum([
     "CREATED",

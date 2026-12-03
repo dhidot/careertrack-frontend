@@ -247,4 +247,20 @@ describe("career BFF proxy", () => {
     );
     expect((await GET(request(one), ctx(one))).status).toBe(405);
   });
+
+  it("allows only the template routes the app uses", async () => {
+    fetchMock.mockImplementation(async () => upstream(200, { code: "200", message: "OK", data: null }));
+    const list = "step-templates";
+    const one = `${list}/${ID}`;
+    const apply = `applications/${ID}/steps/from-template`;
+
+    expect((await GET(request(list), ctx(list))).status).toBe(200);
+    expect((await POST(request(list, { method: "POST", body: "{}" }), ctx(list))).status).toBe(200);
+    expect((await PUT(request(one, { method: "PUT", body: "{}" }), ctx(one))).status).toBe(200);
+    const removal = `${one}?version=1`;
+    expect((await DELETE(request(removal, { method: "DELETE" }), ctx(removal))).status).toBe(200);
+    expect((await POST(request(apply, { method: "POST", body: "{}" }), ctx(apply))).status).toBe(200);
+    expect((await GET(request(one), ctx(one))).status).toBe(405);
+    expect((await GET(request(apply), ctx(apply))).status).toBe(405);
+  });
 });
