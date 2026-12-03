@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "User" },
   { href: "/audit", label: "Riwayat" },
+  { href: "/security", label: "Keamanan" },
 ];
 
 export function AdminNav() {
   const path = usePathname();
-  const current = path === "/audit" ? "/audit" : "/";
+  const current = LINKS.find(({ href }) => href === path)?.href ?? "/";
   return (
     <nav aria-label="Menu utama" className="flex gap-1">
       {LINKS.map(({ href, label }) => (

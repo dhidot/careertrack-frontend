@@ -9,7 +9,7 @@ const bodySchema = z.strictObject({ reason: z.string().trim().max(REASON_MAX) })
 const MESSAGES: Record<number, string> = {
   400: "Data tidak valid.",
   401: "Sesi berakhir.",
-  403: "Kamu tidak punya izin untuk tindakan ini.",
+  403: "Akses ditolak. Muat ulang halaman.",
   404: "User tidak ditemukan.",
   409: "Tindakan ini tidak bisa dilakukan pada status akun sekarang. Muat ulang halaman.",
   429: "Terlalu banyak permintaan. Coba lagi sebentar lagi.",

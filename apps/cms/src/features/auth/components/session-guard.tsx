@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { TwoFactorGate } from "@/features/two-factor/components/two-factor-gate";
+import { getTwoFactorStatus } from "@/features/two-factor/lib/status";
 import { AdminNav } from "@/features/users/components/admin-nav";
 
 import { getServerSession } from "../lib/session-server";
@@ -23,12 +25,19 @@ export async function SessionGuard({ children }: { children: ReactNode }) {
       </StatusPage>
     );
   }
-  if (session.status !== "authenticated") {
+  const twoFactor =
+    session.status === "authenticated" ? await getTwoFactorStatus() : null;
+  if (session.status !== "authenticated" || !twoFactor) {
     return (
       <StatusPage title="Layanan sedang bermasalah">
         <p className="text-muted-foreground">Coba muat ulang halaman ini nanti.</p>
       </StatusPage>
     );
+  }
+
+  // Auth enforces this too; here it decides which page to show.
+  if (!twoFactor.verified && (twoFactor.enrolled || twoFactor.required)) {
+    return <TwoFactorGate enrolled={twoFactor.enrolled} />;
   }
 
   return (

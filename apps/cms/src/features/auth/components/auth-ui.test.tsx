@@ -10,10 +10,12 @@ const mocks = vi.hoisted(() => ({
   recoverSession: vi.fn(),
   signOut: vi.fn(),
   getServerSession: vi.fn(),
+  getTwoFactorStatus: vi.fn(),
   usePathname: () => "/",
 }));
 vi.mock("../lib/session-client", () => mocks);
 vi.mock("../lib/session-server", () => mocks);
+vi.mock("@/features/two-factor/lib/status", () => mocks);
 vi.mock("next/navigation", () => mocks);
 vi.mock("./admin-theme-toggle", () => ({ AdminThemeToggle: () => null }));
 
@@ -73,6 +75,7 @@ it("has no sign-up link, asks for both fields and can show the password", async 
 
 it("shows admin content only to an administrator", async () => {
   mocks.getServerSession.mockResolvedValue({ status: "authenticated", user: { username: "boss" } });
+  mocks.getTwoFactorStatus.mockResolvedValue({ required: true, enrolled: true, verified: true });
   render(await SessionGuard({ children: "rahasia" }));
   expect(screen.getByText("rahasia")).toBeTruthy();
   cleanup();
@@ -111,4 +114,18 @@ it("reports a failed sign-out", async () => {
   await userEvent.click(screen.getByRole("button"));
   expect((await screen.findByRole("alert")).textContent).toContain("Gagal keluar");
   expect(mocks.goTo).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ required: false, enrolled: false, verified: false }, true],
+  [{ required: true, enrolled: false, verified: false }, false],
+  [{ required: true, enrolled: true, verified: false }, false],
+  [{ required: false, enrolled: true, verified: false }, false],
+  [{ required: false, enrolled: true, verified: true }, true],
+  [null, false],
+])("second step %o shows content: %s", async (status, shown) => {
+  mocks.getServerSession.mockResolvedValue({ status: "authenticated", user: { username: "boss" } });
+  mocks.getTwoFactorStatus.mockResolvedValue(status);
+  render(await SessionGuard({ children: "rahasia" }));
+  expect(screen.queryByText("rahasia") !== null).toBe(shown);
 });
