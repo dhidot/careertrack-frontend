@@ -8,6 +8,7 @@ import {
   applicationDetailSchema,
   applicationSummarySchema,
   boardSchema,
+  calendarSchema,
   dashboardSchema,
   noteSchema,
   pageSchema,
@@ -17,6 +18,7 @@ import {
   type ApplicationDetail,
   type ApplicationPage,
   type Board,
+  type CalendarData,
   type DashboardData,
   type ApplicationStatus,
   type Note,
@@ -156,6 +158,12 @@ export function listApplications(filters: ListFilters = {}): Promise<CareerResul
 /** Overview page numbers (pipeline, rates, agenda, recent activity). */
 export function getDashboard(): Promise<CareerResult<DashboardData>> {
   return call("dashboard", { method: "GET" }, dashboardSchema);
+}
+
+/** Scheduled steps of active applications; `until` is not included. */
+export function getCalendar(from: Date, until: Date): Promise<CareerResult<CalendarData>> {
+  const params = new URLSearchParams({ from: from.toISOString(), until: until.toISOString() });
+  return call(`calendar?${params}`, { method: "GET" }, calendarSchema);
 }
 
 /** Kanban board of active applications: seven status columns. */
