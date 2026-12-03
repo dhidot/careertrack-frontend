@@ -12,6 +12,7 @@ import {
   noteSchema,
   pageSchema,
   stepSchema,
+  stepTemplateSchema,
   timelineEntrySchema,
   type ApplicationDetail,
   type ApplicationPage,
@@ -21,6 +22,7 @@ import {
   type Note,
   type Step,
   type StepState,
+  type StepTemplate,
   type TimelineEntry,
   type WorkMode,
 } from "../types";
@@ -38,6 +40,7 @@ export type CareerResult<T> =
         | "not-found"
         | "step-not-found"
         | "note-not-found"
+        | "template-not-found"
         | "conflict"
         | "invalid"
         | "rate-limited"
@@ -112,6 +115,9 @@ async function call<T>(
       if (message === "Note not found") {
         return { ok: false, kind: "note-not-found", message: "This note no longer exists. Reload to see the latest notes." };
       }
+      if (message === "Template not found") {
+        return { ok: false, kind: "template-not-found", message: "This template no longer exists. Choose another one or reload." };
+      }
       return message === "Step not found"
         ? { ok: false, kind: "step-not-found", message: "This step no longer exists. Reload to see the latest steps." }
         : { ok: false, kind: "not-found", message: "Application not found" };
@@ -167,7 +173,7 @@ export type ApplicationInput = {
 };
 
 export function createApplication(
-  input: ApplicationInput & { status: ApplicationStatus }
+  input: ApplicationInput & { status: ApplicationStatus; templateId?: string }
 ): Promise<CareerResult<ApplicationDetail>> {
   return call("applications", { method: "POST", body: JSON.stringify(input) }, applicationDetailSchema);
 }
@@ -305,5 +311,49 @@ export function removeNote(applicationId: string, noteId: string, version: numbe
     `${notesPath(applicationId)}/${encodeURIComponent(noteId)}?version=${version}`,
     { method: "DELETE" },
     z.null().optional().transform(() => null)
+  );
+}
+
+// ------------------------------------------------------------------
+// Step templates
+// ------------------------------------------------------------------
+
+export type StepTemplateInput = { name: string; stepNames: string[] };
+
+/** Sorted by name. */
+export function listTemplates(): Promise<CareerResult<StepTemplate[]>> {
+  return call("step-templates", { method: "GET" }, z.array(stepTemplateSchema));
+}
+
+export function createTemplate(input: StepTemplateInput): Promise<CareerResult<StepTemplate>> {
+  return call("step-templates", { method: "POST", body: JSON.stringify(input) }, stepTemplateSchema);
+}
+
+export function updateTemplate(
+  id: string,
+  version: number,
+  input: StepTemplateInput
+): Promise<CareerResult<StepTemplate>> {
+  return call(
+    `step-templates/${encodeURIComponent(id)}`,
+    { method: "PUT", body: JSON.stringify({ version, ...input }) },
+    stepTemplateSchema
+  );
+}
+
+export function removeTemplate(id: string, version: number): Promise<CareerResult<null>> {
+  return call(
+    `step-templates/${encodeURIComponent(id)}?version=${version}`,
+    { method: "DELETE" },
+    z.null().optional().transform(() => null)
+  );
+}
+
+/** Copies the template's steps to the end; returns all steps. */
+export function applyTemplate(applicationId: string, templateId: string): Promise<CareerResult<Step[]>> {
+  return call(
+    `${stepsPath(applicationId)}/from-template`,
+    { method: "POST", body: JSON.stringify({ templateId }) },
+    z.array(stepSchema)
   );
 }

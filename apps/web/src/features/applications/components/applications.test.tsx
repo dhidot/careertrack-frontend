@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   setArchived: vi.fn(),
   updateApplication: vi.fn(),
   listNotes: vi.fn(),
+  listTemplates: vi.fn(),
   listSteps: vi.fn(),
   addStep: vi.fn(),
   updateStep: vi.fn(),
@@ -56,6 +57,7 @@ function page(items: unknown[]) {
 beforeEach(() => {
   api.listSteps.mockResolvedValue({ ok: true, data: [] });
   api.listNotes.mockResolvedValue({ ok: true, data: [] });
+  api.listTemplates.mockResolvedValue({ ok: true, data: [] });
   api.getTimeline.mockResolvedValue({
     ok: true,
     data: [{ type: "CREATED", fromStatus: null, toStatus: "APPLIED", occurredAt: "2026-11-20T01:00:00Z" }],
@@ -121,6 +123,24 @@ describe("ApplicationsList", () => {
         appliedAt: null,
         status: "WISHLIST",
       })
+    );
+  });
+
+  it("creates an application from a chosen template", async () => {
+    const user = userEvent.setup();
+    api.listApplications.mockResolvedValue(page([]));
+    api.listTemplates.mockResolvedValue({ ok: true, data: [{ id: ID, name: "Bank", stepNames: ["A", "B"], version: 0 }] });
+    api.createApplication.mockResolvedValue({ ok: true, data: detail });
+
+    render(<ApplicationsList />);
+    await user.click(await screen.findByRole("button", { name: "Add application" }));
+    await user.type(screen.getByLabelText("Company"), "Bank B");
+    await user.type(screen.getByLabelText("Position"), "Backend");
+    await user.selectOptions(await screen.findByLabelText("Step template (optional)"), ID);
+    await user.click(screen.getByRole("button", { name: "Save application" }));
+
+    await waitFor(() =>
+      expect(api.createApplication).toHaveBeenCalledWith(expect.objectContaining({ templateId: ID }))
     );
   });
 

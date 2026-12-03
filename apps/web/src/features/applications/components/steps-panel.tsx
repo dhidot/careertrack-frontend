@@ -8,6 +8,7 @@ import { navigateToLogin } from "@/features/auth/lib/session-navigation";
 
 import {
   addStep,
+  applyTemplate,
   listSteps,
   removeStep,
   reorderSteps,
@@ -26,6 +27,7 @@ import {
   type StepState,
 } from "../types";
 import { selectClassName } from "./application-form";
+import { TemplateTools } from "./template-tools";
 import { StepForm, emptyStepForm, toStepInput, type StepFormValues } from "./step-form";
 
 type Props = {
@@ -404,6 +406,14 @@ export function StepsPanel({ applicationId, status, onActivity, onApplyStatus, o
             }}
           />
         </div>
+      )}
+
+      {state.kind === "ready" && (
+        <TemplateTools
+          stepNames={steps.map((s) => s.name)}
+          busy={busy}
+          onApply={(templateId) => run(() => applyTemplate(applicationId, templateId), (data) => data)}
+        />
       )}
 
       {state.kind === "ready" && steps.length >= MAX_STEPS && (

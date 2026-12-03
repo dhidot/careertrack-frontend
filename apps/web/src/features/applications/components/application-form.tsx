@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -26,6 +26,8 @@ type Props = {
   /** Field errors returned by the server (400). */
   serverErrors?: Record<string, string>;
   formError?: string | null;
+  /** Extra fields shown below the others. */
+  children?: ReactNode;
   onSubmit: (values: ApplicationFormValues) => void;
   onCancel: () => void;
 };
@@ -39,6 +41,7 @@ export function ApplicationForm({
   submitting,
   serverErrors,
   formError,
+  children,
   onSubmit,
   onCancel,
 }: Props) {
@@ -128,6 +131,8 @@ export function ApplicationForm({
           {error("appliedAt")}
         </div>
       </div>
+
+      {children}
 
       {formError && (
         <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">

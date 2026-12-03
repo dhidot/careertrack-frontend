@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@careertrack/ui/components/button";
 import { Input } from "@careertrack/ui/components/input";
+import { Label } from "@careertrack/ui/components/label";
 
 import { navigateToLogin } from "@/features/auth/lib/session-navigation";
 
-import { createApplication, listApplications } from "../lib/career-client";
+import { createApplication, listApplications, listTemplates } from "../lib/career-client";
 import {
   emptyApplicationForm,
   toApplicationInput,
@@ -20,6 +21,7 @@ import {
   workModeLabels,
   type ApplicationPage,
   type ApplicationStatus,
+  type StepTemplate,
 } from "../types";
 import { ApplicationForm, selectClassName } from "./application-form";
 import { ProgressChip } from "./progress-chip";
@@ -55,6 +57,9 @@ export function ApplicationsList() {
   const [formError, setFormError] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>();
 
+  const [templates, setTemplates] = useState<StepTemplate[]>([]);
+  const [templateId, setTemplateId] = useState("");
+
   // Bumped to refetch with the same filters (retry, after create).
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
@@ -89,12 +94,23 @@ export function ApplicationsList() {
     };
   }, [archived, status, query, page, reloadKey]);
 
+  /** Templates are optional: without them the form still works. */
+  function openForm() {
+    setCreating(true);
+    setTemplateId("");
+    void listTemplates().then((result) => setTemplates(result.ok ? result.data : []));
+  }
+
   async function handleCreate(values: ApplicationFormValues) {
     setSubmitting(true);
     setFormError(null);
     setServerErrors(undefined);
 
-    const result = await createApplication({ ...toApplicationInput(values), status: values.status });
+    const result = await createApplication({
+      ...toApplicationInput(values),
+      status: values.status,
+      ...(templateId ? { templateId } : {}),
+    });
     setSubmitting(false);
 
     if (result.ok) {
@@ -129,7 +145,7 @@ export function ApplicationsList() {
         <div className="flex flex-wrap items-center gap-3">
           <ViewSwitch current="list" />
           {!creating && (
-            <Button size="lg" onClick={() => setCreating(true)}>
+            <Button size="lg" onClick={openForm}>
               Add application
             </Button>
           )}
@@ -152,7 +168,27 @@ export function ApplicationsList() {
               setFormError(null);
               setServerErrors(undefined);
             }}
-          />
+          >
+            {templates.length > 0 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="new-application-template">Step template (optional)</Label>
+                <select
+                  id="new-application-template"
+                  value={templateId}
+                  disabled={submitting}
+                  onChange={(event) => setTemplateId(event.target.value)}
+                  className={selectClassName}
+                >
+                  <option value="">No template</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.stepNames.length})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </ApplicationForm>
         </div>
       )}
 
