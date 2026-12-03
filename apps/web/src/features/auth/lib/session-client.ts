@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+import { announceSignedOut } from "./session-sync";
+
 // =====================================================
 // CONTRACT
 // =====================================================
@@ -221,6 +223,7 @@ export async function signOut(
 
     // 401 from logout-all = session already gone.
     if (response.status === 200 || response.status === 401) {
+      announceSignedOut();
       return "signed-out";
     }
 
