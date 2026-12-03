@@ -231,4 +231,20 @@ describe("career BFF proxy", () => {
 
     expect((await POST(request("dashboard", { method: "POST", body: "{}" }), ctx("dashboard"))).status).toBe(405);
   });
+
+  it("allows only the note routes the app uses", async () => {
+    fetchMock.mockImplementation(async () => upstream(200, { code: "200", message: "OK", data: null }));
+    const list = `applications/${ID}/notes`;
+    const one = `${list}/${ID}`;
+
+    expect((await GET(request(list), ctx(list))).status).toBe(200);
+    expect((await POST(request(list, { method: "POST", body: "{}" }), ctx(list))).status).toBe(200);
+    expect((await PUT(request(one, { method: "PUT", body: "{}" }), ctx(one))).status).toBe(200);
+    const removal = `${one}?version=2`;
+    expect((await DELETE(request(removal, { method: "DELETE" }), ctx(removal))).status).toBe(200);
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe(
+      `http://gateway.test/api/career/applications/${ID}/notes/${ID}?version=2`
+    );
+    expect((await GET(request(one), ctx(one))).status).toBe(405);
+  });
 });

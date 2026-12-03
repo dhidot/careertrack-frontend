@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getSession = vi.fn();
 vi.mock("@/features/auth/lib/session-client", () => ({ getSession: () => getSession() }));
 
-import { changeStatus, createApplication, getApplication, removeStep, updateStep } from "./career-client";
+import { changeStatus, createApplication, getApplication, removeStep, updateNote, updateStep } from "./career-client";
 
 const fetchMock = vi.fn<typeof fetch>();
 const ID = "3f6f1d5e-8a39-4c35-9a59-0d3c4a1f2b7c";
@@ -140,5 +140,13 @@ describe("career client", () => {
     const result = await updateStep(ID, ID, 0, { name: "A", state: "PASSED", scheduledAt: null, location: null, note: null });
 
     expect(!result.ok && result.kind).toBe("step-not-found");
+  });
+
+  it("recognises a missing note", async () => {
+    fetchMock.mockResolvedValueOnce(respond(404, { code: "404", message: "Note not found" }));
+
+    const result = await updateNote(ID, ID, 0, "Text");
+
+    expect(!result.ok && result.kind).toBe("note-not-found");
   });
 });

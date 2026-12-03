@@ -29,6 +29,7 @@ import {
 } from "../types";
 import { ApplicationForm, selectClassName } from "./application-form";
 import { formatDate } from "./applications-list";
+import { NotesPanel } from "./notes-panel";
 import { StatusBadge } from "./status-badge";
 import { StepTracker } from "./step-tracker";
 import { StepsPanel } from "./steps-panel";
@@ -84,9 +85,12 @@ export function ApplicationDetail({ id }: { id: string }) {
   // Steps as last loaded by the Steps card; null until it has loaded.
   const [steps, setSteps] = useState<Step[] | null>(null);
 
+  // True while a note is being written: its text must not be lost to a reload.
+  const [writingNote, setWritingNote] = useState(false);
+
   // Status changed on another device? Reload when the user comes back,
   // but never while the edit form is open (its version must stay put).
-  useRefetchOnFocus(reload, editing || busy);
+  useRefetchOnFocus(reload, editing || busy || writingNote);
 
   useEffect(() => {
     let active = true;
@@ -325,6 +329,8 @@ export function ApplicationDetail({ id }: { id: string }) {
         onApplyStatus={(status) => applyChange(() => changeStatus(a.id, a.version, status))}
         onStepsChange={setSteps}
       />
+
+      <NotesPanel applicationId={a.id} onWritingChange={setWritingNote} />
 
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <h3 className="text-base font-semibold">History</h3>
