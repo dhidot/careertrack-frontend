@@ -50,6 +50,15 @@ function isStatus(value: unknown): value is ApplicationStatus {
   return typeof value === "string" && (APPLICATION_STATUSES as readonly string[]).includes(value);
 }
 
+/**
+ * The columns scroll to both screen edges, but the first one starts in line
+ * with the heading (76rem, centered). Scroll snapping ignores padding, so the
+ * same inset is repeated as scroll padding; without it the first column snaps
+ * flush against the left edge.
+ */
+const BOARD_ROW =
+  "-mx-5 flex gap-3 px-5 scroll-px-5 sm:-mx-8 sm:px-[max(2rem,calc((100%-72rem)/2))] sm:scroll-px-[max(2rem,calc((100%-76rem)/2))]";
+
 export function ApplicationsBoard() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
@@ -151,7 +160,7 @@ export function ApplicationsBoard() {
 
   return (
     <section className="w-full space-y-5 px-5 py-8 sm:px-8">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-4">
+      <div className="mx-auto flex max-w-[76rem] flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Applications</h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -162,7 +171,7 @@ export function ApplicationsBoard() {
       </div>
 
       {notice && (
-        <div role="alert" className="mx-auto max-w-7xl rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="mx-auto max-w-[76rem] rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <p>{notice.message}</p>
           {notice.reload && (
             <Button variant="outline" size="sm" className="mt-2" onClick={reload}>
@@ -173,7 +182,7 @@ export function ApplicationsBoard() {
       )}
 
       {state.kind === "loading" && (
-        <div aria-busy="true" className="flex gap-3 overflow-hidden">
+        <div aria-busy="true" className={`${BOARD_ROW} overflow-hidden`}>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-64 w-72 shrink-0 animate-pulse rounded-2xl bg-muted" />
           ))}
@@ -181,7 +190,7 @@ export function ApplicationsBoard() {
       )}
 
       {state.kind === "error" && (
-        <div role="alert" className="mx-auto max-w-7xl rounded-2xl border border-destructive/40 bg-destructive/10 p-5 text-sm text-destructive">
+        <div role="alert" className="mx-auto max-w-[76rem] rounded-2xl border border-destructive/40 bg-destructive/10 p-5 text-sm text-destructive">
           <p>{state.message}</p>
           <Button
             variant="outline"
@@ -198,7 +207,7 @@ export function ApplicationsBoard() {
       )}
 
       {empty && (
-        <div className="mx-auto max-w-7xl rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+        <div className="mx-auto max-w-[76rem] rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
           <h3 className="text-lg font-semibold">Your board is empty</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
             Add applications in the list view and they will appear here by status.
@@ -229,7 +238,7 @@ export function ApplicationsBoard() {
             },
           }}
         >
-          <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:px-8">
+          <div className={`${BOARD_ROW} snap-x snap-mandatory overflow-x-auto pb-4`}>
             {state.board.columns.map((column) => (
               <BoardColumnView
                 key={column.status}

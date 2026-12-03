@@ -181,6 +181,28 @@ export const boardSchema = z.object({
 export type Board = z.infer<typeof boardSchema>;
 export type BoardColumn = Board["columns"][number];
 
+/** A step with a date, together with its application. */
+export const scheduledStepSchema = z.object({
+  applicationId: z.string().uuid(),
+  companyName: z.string(),
+  positionTitle: z.string(),
+  stepId: z.string().uuid(),
+  stepName: z.string(),
+  state: stepStateSchema,
+  scheduledAt: z.string(),
+  location: z.string().nullable().optional(),
+});
+
+export type ScheduledStep = z.infer<typeof scheduledStepSchema>;
+
+export const calendarSchema = z.object({
+  items: z.array(scheduledStepSchema),
+  /** True when the range holds more items than were returned. */
+  truncated: z.boolean(),
+});
+
+export type CalendarData = z.infer<typeof calendarSchema>;
+
 export const dashboardSchema = z.object({
   pipeline: z.array(z.object({ status: applicationStatusSchema, count: z.number().int().nonnegative() })),
   active: z.number().int().nonnegative(),
@@ -192,18 +214,7 @@ export const dashboardSchema = z.object({
     responded: z.number().int().nonnegative(),
     rate: z.number().min(0).max(1).nullable().optional(),
   }),
-  upcoming: z.array(
-    z.object({
-      applicationId: z.string().uuid(),
-      companyName: z.string(),
-      positionTitle: z.string(),
-      stepId: z.string().uuid(),
-      stepName: z.string(),
-      state: stepStateSchema,
-      scheduledAt: z.string(),
-      location: z.string().nullable().optional(),
-    })
-  ),
+  upcoming: z.array(scheduledStepSchema),
   upcomingTotal: z.number().int().nonnegative(),
   upcomingDays: z.number().int().positive(),
   recentActivity: z.array(

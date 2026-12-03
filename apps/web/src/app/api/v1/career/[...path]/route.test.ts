@@ -263,4 +263,15 @@ describe("career BFF proxy", () => {
     expect((await GET(request(one), ctx(one))).status).toBe(405);
     expect((await GET(request(apply), ctx(apply))).status).toBe(405);
   });
+
+  it("forwards only the calendar range, read-only", async () => {
+    fetchMock.mockImplementation(async () => upstream(200, { code: "200", message: "OK", data: null }));
+    const path = "calendar?from=2026-12-01T00:00:00.000Z&until=2027-01-01T00:00:00.000Z&evil=1";
+
+    expect((await GET(request(path), ctx(path))).status).toBe(200);
+    const url = new URL(String(fetchMock.mock.calls.at(-1)?.[0]));
+    expect(url.pathname).toBe("/api/career/calendar");
+    expect([...url.searchParams.keys()]).toEqual(["from", "until"]);
+    expect((await POST(request("calendar", { method: "POST", body: "{}" }), ctx("calendar"))).status).toBe(405);
+  });
 });
