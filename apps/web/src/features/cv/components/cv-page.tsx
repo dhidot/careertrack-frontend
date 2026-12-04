@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@careertrack/ui/components/button";
@@ -86,6 +87,12 @@ export function CvPage() {
         <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">My CV</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Keep one CV here. Only you can download it. PDF, up to 2 MB, at most 5 uploads a day.
+        </p>
+        <p className="mt-2 text-sm">
+          No PDF yet, or want a clean one?{" "}
+          <Link href="/cv/builder" className="font-medium underline underline-offset-4">
+            Build your CV in the app
+          </Link>
         </p>
       </div>
 

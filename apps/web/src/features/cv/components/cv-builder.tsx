@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@careertrack/ui/components/button";
@@ -8,7 +9,10 @@ import { Input } from "@careertrack/ui/components/input";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { navigateToLogin } from "@/features/auth/lib/session-navigation";
 
-import { getCvDraft, saveCvDraft } from "../lib/cv-client";
+import { getCvDraft, saveCvDraft, uploadCv } from "../lib/cv-client";
+import { checkCv } from "../lib/cv-rules";
+import { layoutCv, pdfFileName } from "../lib/cv-layout";
+import { ClassicPreview } from "./classic-preview";
 import {
   KIND_INFO,
   LIMITS,
@@ -46,6 +50,7 @@ export function CvBuilder() {
   const [draft, setDraft] = useState<CvDraft | null>(null);
   const [save, setSave] = useState<Save>({ kind: "saved" });
   const [changes, setChanges] = useState(0);
+  const [view, setView] = useState<"edit" | "preview">("edit");
 
   // Kept in refs so a save in progress always sees the latest values.
   const latest = useRef<CvDraft | null>(null);
@@ -177,30 +182,56 @@ export function CvBuilder() {
       setLoad({ kind: "loading" });
       setReloadKey((k) => k + 1);
     }} />}>
-      {warning && (
-        <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          {warning}
-        </p>
-      )}
+      {/* On small screens the form and the preview take turns. */}
+      <div role="tablist" aria-label="View" className="flex gap-1 rounded-lg bg-muted p-1 lg:hidden">
+        {(["edit", "preview"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${view === v ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+          >
+            {v === "edit" ? "Edit" : "Preview"}
+          </button>
+        ))}
+      </div>
 
-      <ProfileCard profile={draft.profile} onChange={setProfile} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+        <div className={`space-y-5 ${view === "preview" ? "hidden lg:block" : ""}`}>
+          {warning && (
+            <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              {warning}
+            </p>
+          )}
 
-      {draft.sections.map((section, index) => (
-        <SectionCard
-          key={section.id}
-          section={section}
-          first={index === 0}
-          last={index === draft.sections.length - 1}
-          onChange={(update) => setSection(section.id, update)}
-          onMove={(by) => change((d) => ({ ...d, sections: move(d.sections, index, by) }))}
-          onRemove={() => change((d) => ({ ...d, sections: d.sections.filter((s) => s.id !== section.id) }))}
-        />
-      ))}
+          <ProfileCard profile={draft.profile} onChange={setProfile} />
 
-      <AddSection
-        full={draft.sections.length >= LIMITS.sections}
-        onAdd={(kind) => change((d) => ({ ...d, sections: [...d.sections, newSection(kind)] }))}
-      />
+          {draft.sections.map((section, index) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              first={index === 0}
+              last={index === draft.sections.length - 1}
+              onChange={(update) => setSection(section.id, update)}
+              onMove={(by) => change((d) => ({ ...d, sections: move(d.sections, index, by) }))}
+              onRemove={() => change((d) => ({ ...d, sections: d.sections.filter((s) => s.id !== section.id) }))}
+            />
+          ))}
+
+          <AddSection
+            full={draft.sections.length >= LIMITS.sections}
+            onAdd={(kind) => change((d) => ({ ...d, sections: [...d.sections, newSection(kind)] }))}
+          />
+        </div>
+
+        <div className={`space-y-3 lg:sticky lg:top-4 ${view === "edit" ? "hidden lg:block" : ""}`}>
+          <PdfActions draft={draft} />
+          <ClassicPreview layout={layoutCv(draft)} />
+          <p className="text-xs text-muted-foreground">Page breaks are shown in the PDF, not in this preview.</p>
+        </div>
+      </div>
     </Shell>
   );
 }
@@ -209,10 +240,13 @@ export function CvBuilder() {
 
 function Shell({ children, status }: { children: ReactNode; status?: ReactNode }) {
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-5 px-5 py-8 sm:px-8">
+    <section className="mx-auto w-full max-w-6xl space-y-5 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">CV builder</h2>
+          <Link href="/cv" className="text-sm text-muted-foreground hover:text-foreground">
+            ← My CV
+          </Link>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">CV builder</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Fill in the parts you need. Changes are saved automatically. Use **bold** and _italic_ in text.
           </p>
@@ -221,6 +255,98 @@ function Shell({ children, status }: { children: ReactNode; status?: ReactNode }
       </div>
       {children}
     </section>
+  );
+}
+
+type PdfBusy = "download" | "save" | null;
+
+/** Makes the PDF in the browser. The PDF code is loaded only on the first click. */
+async function makePdf(draft: CvDraft): Promise<Blob> {
+  const { renderClassicPdf } = await import("../pdf/classic-pdf");
+  return renderClassicPdf(layoutCv(draft));
+}
+
+function PdfActions({ draft }: { draft: CvDraft }) {
+  const [busy, setBusy] = useState<PdfBusy>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const fileName = pdfFileName(draft.profile.fullName);
+
+  async function build(): Promise<Blob | null> {
+    try {
+      return await makePdf(draft);
+    } catch {
+      setMessage({ text: "The PDF could not be made. Please try again.", error: true });
+      return null;
+    }
+  }
+
+  async function download() {
+    setBusy("download");
+    setMessage(null);
+    const blob = await build();
+    setBusy(null);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  async function saveAsMyCv() {
+    setConfirming(false);
+    setBusy("save");
+    setMessage(null);
+    const blob = await build();
+    if (!blob) {
+      setBusy(null);
+      return;
+    }
+    const file = new File([blob], fileName, { type: "application/pdf" });
+    const problem = await checkCv(file);
+    if (problem) {
+      setBusy(null);
+      setMessage({ text: problem, error: true });
+      return;
+    }
+    const result = await uploadCv(file);
+    setBusy(null);
+    if (result.ok) setMessage({ text: "Saved as My CV.", error: false });
+    else if (result.kind === "unauthenticated") navigateToLogin();
+    else setMessage({ text: result.message, error: true });
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={busy !== null} onClick={() => void download()}>
+          {busy === "download" ? "Making PDF…" : "Download PDF"}
+        </Button>
+        <Button variant="outline" disabled={busy !== null} onClick={() => setConfirming(true)}>
+          {busy === "save" ? "Saving…" : "Save as My CV"}
+        </Button>
+      </div>
+      {confirming && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          <span>This replaces the file in My CV and counts as one of your 5 uploads today.</span>
+          <Button size="sm" onClick={() => void saveAsMyCv()}>Replace My CV</Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
+        </div>
+      )}
+      {message && (
+        <p role={message.error ? "alert" : "status"} className={`text-sm ${message.error ? "text-destructive" : "text-muted-foreground"}`}>
+          {message.text}
+          {!message.error && (
+            <>
+              {" "}
+              <Link href="/cv" className="underline">Open My CV</Link>
+            </>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 

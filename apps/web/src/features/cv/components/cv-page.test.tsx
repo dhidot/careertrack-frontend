@@ -22,6 +22,13 @@ afterEach(() => {
 });
 
 describe("CvPage", () => {
+  it("links to the CV builder", async () => {
+    api.getCv.mockResolvedValue({ ok: true, data: null });
+    render(<CvPage />);
+
+    expect(await screen.findByRole("link", { name: "Build your CV in the app" })).toHaveAttribute("href", "/cv/builder");
+  });
+
   it("uploads the first CV", async () => {
     const user = userEvent.setup();
     api.getCv.mockResolvedValue({ ok: true, data: null });
