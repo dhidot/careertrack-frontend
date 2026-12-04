@@ -274,4 +274,26 @@ describe("career BFF proxy", () => {
     expect([...url.searchParams.keys()]).toEqual(["from", "until"]);
     expect((await POST(request("calendar", { method: "POST", body: "{}" }), ctx("calendar"))).status).toBe(405);
   });
+
+  it("allows a larger body only for the CV builder draft", async () => {
+    fetchMock.mockImplementation(async () => upstream(200, { code: "200", message: "OK", data: null }));
+    const draft = JSON.stringify({ revision: 0, content: { text: "x".repeat(60_000) } });
+
+    const saved = await PUT(request("cv/draft", { method: "PUT", body: draft }), ctx("cv/draft"));
+    expect(saved.status).toBe(200);
+    expect(new URL(String(fetchMock.mock.calls.at(-1)?.[0])).pathname).toBe("/api/career/cv/draft");
+    expect(fetchMock.mock.calls.at(-1)?.[1]?.body).toBe(draft);
+
+    expect((await GET(request("cv/draft"), ctx("cv/draft"))).status).toBe(200);
+
+    // Same size elsewhere is still too large, and the draft has its own cap.
+    const other = await POST(request("applications", { method: "POST", body: draft }), ctx("applications"));
+    expect(other.status).toBe(413);
+    const huge = JSON.stringify({ revision: 0, content: { text: "x".repeat(140_000) } });
+    expect((await PUT(request("cv/draft", { method: "PUT", body: huge }), ctx("cv/draft"))).status).toBe(413);
+
+    expect((await DELETE(request("cv/draft", { method: "DELETE" }), ctx("cv/draft"))).status).toBe(405);
+    const crossSite = await PUT(request("cv/draft", { method: "PUT", body: draft, origin: "https://evil.example" }), ctx("cv/draft"));
+    expect(crossSite.status).toBe(403);
+  });
 });
