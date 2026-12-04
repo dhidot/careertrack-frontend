@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const api = vi.hoisted(() => ({ getCvDraft: vi.fn(), saveCvDraft: vi.fn() }));
+const api = vi.hoisted(() => ({ getCvDraft: vi.fn(), saveCvDraft: vi.fn(), uploadCv: vi.fn() }));
 vi.mock("../lib/cv-client", () => api);
+const pdf = vi.hoisted(() => ({ renderClassicPdf: vi.fn() }));
+vi.mock("../pdf/classic-pdf", () => pdf);
+const checkCv = vi.hoisted(() => vi.fn());
+vi.mock("../lib/cv-rules", async (original) => ({ ...(await original<object>()), checkCv }));
 const navigateToLogin = vi.fn();
 vi.mock("@/features/auth/lib/session-navigation", () => ({ navigateToLogin: () => navigateToLogin() }));
 vi.mock("@/features/auth/components/auth-provider", () => ({
@@ -202,5 +206,79 @@ describe("CvBuilder", () => {
     render(<CvBuilder />);
 
     await vi.waitFor(() => expect(navigateToLogin).toHaveBeenCalled());
+  });
+
+  it("shows a live preview of the CV", async () => {
+    const user = setup();
+    api.getCvDraft.mockResolvedValue({ ok: true, data: existing() });
+    api.saveCvDraft.mockResolvedValue({ ok: true, data: { revision: 4, updatedAt: "now" } });
+    render(<CvBuilder />);
+
+    const preview = await screen.findByRole("document", { name: "CV preview" });
+    expect(within(preview).getByText("Rina K")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Headline"), "Backend Engineer");
+
+    expect(within(preview).getByText("Backend Engineer")).toBeInTheDocument();
+  });
+
+  it("downloads the PDF named after the person", async () => {
+    const user = setup();
+    api.getCvDraft.mockResolvedValue({ ok: true, data: existing() });
+    pdf.renderClassicPdf.mockResolvedValue(new Blob(["%PDF-1.3"], { type: "application/pdf" }));
+    const createObjectURL = vi.fn(() => "blob:cv");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<CvBuilder />);
+
+    await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+
+    await vi.waitFor(() => expect(click).toHaveBeenCalled());
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe("Rina K CV.pdf");
+    expect(pdf.renderClassicPdf.mock.calls[0][0].name).toBe("Rina K");
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("saves the PDF as My CV only after a confirmation", async () => {
+    const user = setup();
+    api.getCvDraft.mockResolvedValue({ ok: true, data: existing() });
+    pdf.renderClassicPdf.mockResolvedValue(new Blob(["%PDF-1.3"], { type: "application/pdf" }));
+    checkCv.mockResolvedValue(null);
+    api.uploadCv.mockResolvedValue({ ok: true, data: {} });
+    render(<CvBuilder />);
+
+    await user.click(await screen.findByRole("button", { name: "Save as My CV" }));
+    expect(api.uploadCv).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Replace My CV" }));
+
+    expect(await screen.findByText(/Saved as My CV/)).toBeInTheDocument();
+    const file = api.uploadCv.mock.calls[0][0] as File;
+    expect(file.name).toBe("Rina K CV.pdf");
+    expect(file.type).toBe("application/pdf");
+  });
+
+  it("shows why the PDF could not be saved as My CV", async () => {
+    const user = setup();
+    api.getCvDraft.mockResolvedValue({ ok: true, data: existing() });
+    pdf.renderClassicPdf.mockResolvedValue(new Blob(["%PDF-1.3"], { type: "application/pdf" }));
+    checkCv.mockResolvedValue(null);
+    api.uploadCv.mockResolvedValue({ ok: false, kind: "failed", message: "You can upload a CV at most 5 times a day." });
+    render(<CvBuilder />);
+
+    await user.click(await screen.findByRole("button", { name: "Save as My CV" }));
+    await user.click(screen.getByRole("button", { name: "Replace My CV" }));
+
+    expect(await screen.findByText("You can upload a CV at most 5 times a day.")).toBeInTheDocument();
+  });
+
+  it("says so when the PDF cannot be made", async () => {
+    const user = setup();
+    api.getCvDraft.mockResolvedValue({ ok: true, data: existing() });
+    pdf.renderClassicPdf.mockRejectedValue(new Error("boom"));
+    render(<CvBuilder />);
+
+    await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+
+    expect(await screen.findByText("The PDF could not be made. Please try again.")).toBeInTheDocument();
   });
 });
