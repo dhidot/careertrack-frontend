@@ -41,6 +41,7 @@ const ROUTES: {
     query: ["archived", "status", "q", "page", "size"],
   },
   { pattern: /^dashboard$/, methods: ["GET"] },
+  { pattern: /^cv$/, methods: ["GET", "DELETE"], query: ["id"] },
   { pattern: /^calendar$/, methods: ["GET"], query: ["from", "until"] },
   { pattern: /^applications\/board$/, methods: ["GET"], query: ["perColumn"] },
   { pattern: new RegExp(`^applications/${UUID}$`), methods: ["GET", "PUT"] },

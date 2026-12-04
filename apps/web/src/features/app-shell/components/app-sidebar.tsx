@@ -14,6 +14,7 @@ const navigation = [
   { label: "Overview", href: "/dashboard", icon: "overview", enabled: true },
   { label: "Applications", href: "/applications", icon: "applications", enabled: true },
   { label: "Templates", href: "/templates", icon: "templates", enabled: true },
+  { label: "My CV", href: "/cv", icon: "cv", enabled: true },
   { label: "Calendar", href: "/calendar", icon: "calendar", enabled: true },
   { label: "Analytics", href: "/analytics", icon: "analytics", enabled: false },
 ] as const;
@@ -34,6 +35,12 @@ function NavIcon({ name }: { name: IconName }) {
       <>
         <rect x="3" y="7" width="18" height="14" rx="2" />
         <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
+      </>
+    ),
+    cv: (
+      <>
+        <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+        <path d="M14 3v5h5M9 13h6M9 17h6" />
       </>
     ),
     templates: (
