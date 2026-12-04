@@ -34,6 +34,8 @@ const ROUTES: {
   pattern: RegExp;
   methods: Method[];
   query?: string[];
+  /** Larger than the default 16 KB, only where the service needs it. */
+  maxBody?: number;
 }[] = [
   {
     pattern: /^applications$/,
@@ -42,6 +44,8 @@ const ROUTES: {
   },
   { pattern: /^dashboard$/, methods: ["GET"] },
   { pattern: /^cv$/, methods: ["GET", "DELETE"], query: ["id"] },
+  // The CV builder draft: up to 64 KB stored, so 128 KB leaves room for spacing.
+  { pattern: /^cv\/draft$/, methods: ["GET", "PUT"], maxBody: 128 * 1024 },
   { pattern: /^calendar$/, methods: ["GET"], query: ["from", "until"] },
   { pattern: /^applications\/board$/, methods: ["GET"], query: ["perColumn"] },
   { pattern: new RegExp(`^applications/${UUID}$`), methods: ["GET", "PUT"] },
@@ -81,11 +85,12 @@ function errorResponse(message: string, status: number) {
 }
 
 async function readJsonBody(
-  request: NextRequest
+  request: NextRequest,
+  maxBytes: number
 ): Promise<{ ok: true; body: string } | { ok: false; status: number; message: string }> {
   const text = await request.text();
 
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(text).length > maxBytes) {
     return { ok: false, status: 413, message: "Request body too large" };
   }
 
@@ -143,7 +148,7 @@ async function proxy(
   let body: string | undefined;
 
   if (HAS_BODY.includes(method)) {
-    const parsed = await readJsonBody(request);
+    const parsed = await readJsonBody(request, route.maxBody ?? MAX_BODY_BYTES);
     if (!parsed.ok) {
       return errorResponse(parsed.message, parsed.status);
     }

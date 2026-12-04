@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import { getSession } from "@/features/auth/lib/session-client";
 
+import { draftSchema, type CvDraft } from "./cv-draft";
+
 const cvSchema = z.object({
   id: z.string().uuid(),
   fileName: z.string(),
@@ -94,6 +96,24 @@ export function downloadCv(): Promise<CvResult<Blob>> {
 /** `id` is the CV on screen, so a newer one is never deleted by mistake. */
 export function deleteCv(id: string): Promise<CvResult<true>> {
   return call(`cv?id=${encodeURIComponent(id)}`, { method: "DELETE" }, async () => true as const);
+}
+
+const draftResponseSchema = z.object({ content: draftSchema, revision: z.number().int().positive(), updatedAt: z.string() });
+const savedSchema = z.object({ revision: z.number().int().positive(), updatedAt: z.string() });
+
+export type CvDraftState = z.infer<typeof draftResponseSchema>;
+
+export function getCvDraft(): Promise<CvResult<CvDraftState | null>> {
+  return call("cv/draft", { method: "GET" }, (r) => readData(r, draftResponseSchema.nullable()));
+}
+
+/** `revision` is the last one the server returned, or 0 for the first save. 409 comes back as "stale". */
+export function saveCvDraft(revision: number, content: CvDraft): Promise<CvResult<{ revision: number; updatedAt: string }>> {
+  return call(
+    "cv/draft",
+    { method: "PUT", body: JSON.stringify({ revision, content }), headers: { "Content-Type": "application/json" } },
+    (r) => readData(r, savedSchema)
+  );
 }
 
 /** encodeURIComponent throws on broken Unicode, which file names can contain. */
