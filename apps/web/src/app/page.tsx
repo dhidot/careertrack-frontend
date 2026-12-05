@@ -399,6 +399,20 @@ export default function HomePage() {
               © 2026 CareerTrack
             </p>
 
+            <Link
+              href="/privacy"
+              className="text-xs font-medium hover:text-primary"
+            >
+              Privacy
+            </Link>
+
+            <Link
+              href="/terms"
+              className="text-xs font-medium hover:text-primary"
+            >
+              Terms
+            </Link>
+
             <a
               href="#main-content"
               className="text-xs font-medium hover:text-primary"

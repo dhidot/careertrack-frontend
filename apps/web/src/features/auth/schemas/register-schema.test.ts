@@ -5,16 +5,23 @@ import {
   registerSchema,
   registerRequestSchema,
 } from "./register-schema";
+import { TERMS_VERSION } from "@/features/legal/terms-version";
 
-const validRequest = {
+const fields = {
   username: "careertrackuser",
   email: "careertrack@example.com",
   password: "Password123",
 };
 
+const validRequest = {
+  ...fields,
+  termsVersion: TERMS_VERSION,
+};
+
 const validForm = {
-  ...validRequest,
+  ...fields,
   confirmPassword: "Password123",
+  acceptTerms: true,
 };
 
 describe("Register Schema", () => {
@@ -117,5 +124,29 @@ describe("Register Schema", () => {
     const result = registerRequestSchema.safeParse(validRequest);
 
     expect(result.success).toBe(true);
+  });
+
+  it("requires the terms checkbox in the form", () => {
+    const result = registerSchema.safeParse({
+      ...validForm,
+      acceptTerms: false,
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(["acceptTerms"]);
+    }
+  });
+
+  it("requires the current terms version in the BFF payload", () => {
+    expect(registerRequestSchema.safeParse(fields).success).toBe(false);
+
+    expect(
+      registerRequestSchema.safeParse({
+        ...fields,
+        termsVersion: "2020-01-01",
+      }).success
+    ).toBe(false);
   });
 });

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +10,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@careertrack/ui/components/button";
 import { Input } from "@careertrack/ui/components/input";
 import { Label } from "@careertrack/ui/components/label";
+
+import { TERMS_VERSION } from "@/features/legal/terms-version";
 
 import {
   registerSchema,
@@ -129,6 +132,7 @@ export function RegisterForm() {
       email: "",
       password: "",
       confirmPassword: "",
+      acceptTerms: false,
     },
   });
 
@@ -145,6 +149,7 @@ export function RegisterForm() {
       username: values.username,
       email: values.email,
       password: values.password,
+      termsVersion: TERMS_VERSION,
     };
 
     try {
@@ -404,6 +409,56 @@ export function RegisterForm() {
         <FieldError
           id="confirmPassword-error"
           message={errors.confirmPassword?.message}
+        />
+      </div>
+
+      {/* =====================================
+          TERMS AND PRIVACY CONSENT
+      ===================================== */}
+
+      <div className="space-y-2">
+        <div className="flex items-start gap-3">
+          <input
+            id="acceptTerms"
+            type="checkbox"
+            disabled={isSubmitting}
+            className="mt-0.5 size-4 shrink-0 accent-primary"
+            aria-invalid={!!errors.acceptTerms}
+            aria-describedby={
+              errors.acceptTerms
+                ? "acceptTerms-error"
+                : undefined
+            }
+            {...register("acceptTerms")}
+          />
+
+          <label
+            htmlFor="acceptTerms"
+            className="text-sm leading-6 text-muted-foreground"
+          >
+            I agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Terms of Service
+            </Link>{" "}
+            and the{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Privacy Policy
+            </Link>
+            , including storing my data outside Indonesia.
+          </label>
+        </div>
+
+        <FieldError
+          id="acceptTerms-error"
+          message={errors.acceptTerms?.message}
         />
       </div>
 
