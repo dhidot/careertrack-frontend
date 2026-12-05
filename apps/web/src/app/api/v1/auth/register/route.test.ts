@@ -8,6 +8,8 @@ import {
   vi,
 } from "vitest";
 
+import { TERMS_VERSION } from "@/features/legal/terms-version";
+
 import { POST } from "./route";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -16,6 +18,7 @@ const validPayload = {
   username: "careertrackuser",
   email: "careertrack@example.com",
   password: "Password123",
+  termsVersion: TERMS_VERSION,
 };
 
 function makeRequest(body: unknown): Request {

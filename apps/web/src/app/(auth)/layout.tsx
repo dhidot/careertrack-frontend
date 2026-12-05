@@ -101,8 +101,14 @@ export default function AuthLayout({
           </div>
         </main>
 
-        <footer className="px-6 py-6 text-center text-xs text-muted-foreground/70">
-          CAREERTRACK © 2026
+        <footer className="flex justify-center gap-5 px-6 py-6 text-xs text-muted-foreground/70">
+          <span>CAREERTRACK © 2026</span>
+          <Link href="/privacy" className="hover:text-foreground">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-foreground">
+            Terms
+          </Link>
         </footer>
       </section>
     </div>

@@ -21,6 +21,7 @@ import {
 import userEvent from "@testing-library/user-event";
 
 import { RegisterForm } from "./register-form";
+import { TERMS_VERSION } from "@/features/legal/terms-version";
 
 // ==========================================
 // MOCK NEXT.JS NAVIGATION
@@ -80,6 +81,12 @@ async function fillValidForm(
   await user.type(
     screen.getByLabelText("Confirm password"),
     "Password123"
+  );
+
+  await user.click(
+    screen.getByRole("checkbox", {
+      name: /terms of service/i,
+    })
   );
 }
 
@@ -152,6 +159,43 @@ describe("RegisterForm", () => {
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
+  it("does not submit until the terms are accepted", async () => {
+    const user = userEvent.setup();
+
+    render(<RegisterForm />);
+
+    await fillValidForm(user);
+
+    // fillValidForm ticks the box; untick it again.
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: /terms of service/i,
+      })
+    );
+
+    await submitForm(user);
+
+    expect(
+      await screen.findByText(
+        "Please accept the Terms and Privacy Policy"
+      )
+    ).toBeInTheDocument();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("links to the terms and the privacy policy", () => {
+    render(<RegisterForm />);
+
+    expect(
+      screen.getByRole("link", { name: "Terms of Service" })
+    ).toHaveAttribute("href", "/terms");
+
+    expect(
+      screen.getByRole("link", { name: "Privacy Policy" })
+    ).toHaveAttribute("href", "/privacy");
+  });
+
   // ========================================
   // REGISTRATION SUCCESS
   // ========================================
@@ -196,6 +240,7 @@ describe("RegisterForm", () => {
       username: "careertrackuser",
       email: "careertrack@example.com",
       password: "Password123",
+      termsVersion: TERMS_VERSION,
     });
 
     expect(payload).not.toHaveProperty(

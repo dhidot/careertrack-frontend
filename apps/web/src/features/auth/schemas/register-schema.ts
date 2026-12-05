@@ -1,6 +1,8 @@
 
 import { z } from "zod";
 
+import { TERMS_VERSION } from "@/features/legal/terms-version";
+
 const registerFields = {
   username: z
     .string()
@@ -29,9 +31,14 @@ const registerFields = {
 
 // Payload accepted by the Next.js BFF.
 // No confirmPassword or role field.
-export const registerRequestSchema = z.strictObject(
-  registerFields
-);
+// termsVersion is the policy date the user agreed to; Auth Service
+// stores it with the account as proof of consent.
+export const registerRequestSchema = z.strictObject({
+  ...registerFields,
+  termsVersion: z.literal(TERMS_VERSION, {
+    message: "Please accept the latest Terms and Privacy Policy",
+  }),
+});
 
 // Frontend form validation.
 export const registerSchema = z
@@ -41,6 +48,12 @@ export const registerSchema = z
     confirmPassword: z
       .string()
       .min(1, "Please confirm your password"),
+
+    acceptTerms: z
+      .boolean()
+      .refine((accepted) => accepted, {
+        message: "Please accept the Terms and Privacy Policy",
+      }),
   })
   .refine(
     (data) => data.password === data.confirmPassword,
