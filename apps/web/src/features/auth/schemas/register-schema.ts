@@ -3,6 +3,26 @@ import { z } from "zod";
 
 import { TERMS_VERSION } from "@/features/legal/terms-version";
 
+export const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
+    "Please enter a valid email address"
+  );
+
+// Same rules as Auth Service. Auth also refuses common passwords
+// and passwords that contain the username or email.
+export const passwordField = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(100, "Password must not exceed 100 characters")
+  .regex(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/,
+    "Password must contain uppercase, lowercase, and a number"
+  );
+
 const registerFields = {
   username: z
     .string()
@@ -10,23 +30,9 @@ const registerFields = {
     .min(3, "Username must be at least 3 characters")
     .max(50, "Username must not exceed 50 characters"),
 
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(
-      /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
-      "Please enter a valid email address"
-    ),
+  email: emailField,
 
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(100, "Password must not exceed 100 characters")
-    .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/,
-      "Password must contain uppercase, lowercase, and a number"
-    ),
+  password: passwordField,
 };
 
 // Payload accepted by the Next.js BFF.

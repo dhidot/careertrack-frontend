@@ -1,12 +1,31 @@
-
 "use client";
 
 import { useSearchParams } from "next/navigation";
 
+// Success notices shown above the sign-in form after
+// email verification (?verified=1) or a password reset (?reset=1).
+const NOTICES = {
+  verified: {
+    title: "Email verified successfully!",
+    text: "Your CareerTrack account is now active. Sign in to continue your journey.",
+  },
+  reset: {
+    title: "Your password has been changed",
+    text: "You were signed out on every device. Sign in with your new password.",
+  },
+} as const;
+
 export function VerifiedNotice() {
   const searchParams = useSearchParams();
 
-  if (searchParams.get("verified") !== "1") {
+  const notice =
+    searchParams.get("verified") === "1"
+      ? NOTICES.verified
+      : searchParams.get("reset") === "1"
+        ? NOTICES.reset
+        : null;
+
+  if (!notice) {
     return null;
   }
 
@@ -25,12 +44,11 @@ export function VerifiedNotice() {
 
         <div className="space-y-1">
           <p className="text-sm font-semibold text-foreground">
-            Email verified successfully!
+            {notice.title}
           </p>
 
           <p className="text-xs leading-6 text-muted-foreground">
-            Your CareerTrack account is now active.
-            Sign in to continue your journey.
+            {notice.text}
           </p>
         </div>
       </div>
