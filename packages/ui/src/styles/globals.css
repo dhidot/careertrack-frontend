@@ -33,6 +33,19 @@
   --step-passed: #15803d;
   --step-failed: #c94c4c;
 
+  /* One colour per application status. Muted on purpose: tints, not neon. */
+  --status-wishlist: #7c8591;
+  --status-applied: #3b76d1;
+  --status-in-process: #7656c9;
+  --status-offer: #b7800f;
+  --status-accepted: #2b8a52;
+  --status-rejected: #c4484e;
+  --status-withdrawn: #8a857d;
+
+  /* Soft depth for cards. */
+  --card-shadow: 0 1px 2px rgb(16 24 16 / 0.04), 0 10px 28px -16px rgb(16 24 16 / 0.16);
+  --card-sheen: rgb(255 255 255 / 0);
+
   --border: #e1e4dd;
   --input: #d8ddd5;
   --ring: #89b939;
@@ -67,6 +80,17 @@
   --step-passed: #4ade80;
   --step-failed: #f87171;
 
+  --status-wishlist: #9aa3ad;
+  --status-applied: #6ea6f3;
+  --status-in-process: #a68cf5;
+  --status-offer: #e8b54a;
+  --status-accepted: #5cc98a;
+  --status-rejected: #f08589;
+  --status-withdrawn: #a19c94;
+
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 32px -18px rgb(0 0 0 / 0.6);
+  --card-sheen: rgb(255 255 255 / 0.025);
+
   --border: #383c40;
   --input: #383c40;
   --ring: #c5f277;
@@ -99,6 +123,13 @@
   --color-step-current: var(--step-current);
   --color-step-passed: var(--step-passed);
   --color-step-failed: var(--step-failed);
+  --color-status-wishlist: var(--status-wishlist);
+  --color-status-applied: var(--status-applied);
+  --color-status-in-process: var(--status-in-process);
+  --color-status-offer: var(--status-offer);
+  --color-status-accepted: var(--status-accepted);
+  --color-status-rejected: var(--status-rejected);
+  --color-status-withdrawn: var(--status-withdrawn);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

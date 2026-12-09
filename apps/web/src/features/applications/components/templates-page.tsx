@@ -138,7 +138,7 @@ export function TemplatesPage() {
       )}
 
       {editing === "new" && (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
           <TemplateForm
             submitting={busy}
             onCancel={close}
@@ -156,7 +156,7 @@ export function TemplatesPage() {
       {templates.length > 0 && (
         <ul className="space-y-3">
           {templates.map((template) => (
-            <li key={template.id} className="rounded-2xl border border-border bg-card p-5">
+            <li key={template.id} className="rounded-2xl border border-border bg-card surface p-5">
               {editing === template.id ? (
                 <TemplateForm
                   template={template}

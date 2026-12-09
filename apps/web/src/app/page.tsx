@@ -260,7 +260,7 @@ export default function HomePage() {
               {features.map((feature) => (
                 <article
                   key={feature.title}
-                  className={`${styles.featureCard} ${styles.scrollReveal} flex min-h-72 flex-col rounded-2xl border border-border bg-card p-7`}
+                  className={`${styles.featureCard} ${styles.scrollReveal} flex min-h-72 flex-col rounded-2xl border border-border bg-card surface p-7`}
                 >
                   <span
                     aria-hidden="true"

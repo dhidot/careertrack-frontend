@@ -36,6 +36,7 @@ import {
   type BoardColumn,
 } from "../types";
 import { ProgressChip } from "./progress-chip";
+import { statusTone } from "../lib/status-tone";
 import { ViewSwitch } from "./view-switch";
 
 type LoadState = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; board: Board };
@@ -274,18 +275,22 @@ function BoardColumnView({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.status });
   const label = statusLabels[column.status];
+  const tone = statusTone[column.status];
 
   return (
     <section
       ref={setNodeRef}
       aria-label={`${label} column, ${column.total} applications`}
       data-column={column.status}
-      className={`flex w-72 shrink-0 snap-start flex-col rounded-2xl border bg-muted/50 p-2 transition-colors ${
+      className={`relative flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-muted/40 p-2 pt-3 transition-colors before:absolute before:inset-x-0 before:top-0 before:h-0.5 ${tone.edge} ${
         isOver ? "border-step-current bg-step-current/5" : "border-border"
       }`}
     >
       <header className="flex items-center justify-between px-2 py-1.5">
-        <h3 className="text-sm font-semibold">{label}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden="true" className={`size-2 rounded-full ${tone.dot}`} />
+          {label}
+        </h3>
         <span className="rounded-full bg-card px-2 py-0.5 text-xs text-muted-foreground tabular-nums">{column.total}</span>
       </header>
 
@@ -351,8 +356,8 @@ function CardBody({ card, lifted = false }: { card: ApplicationSummary; lifted?:
   const meta = [card.location, card.workMode ? workModeLabels[card.workMode] : null].filter(Boolean).join(" · ");
   return (
     <div
-      className={`cursor-grab rounded-xl border border-border bg-card p-3 active:cursor-grabbing ${
-        lifted ? "rotate-1 shadow-lg" : "hover:border-ring/60"
+      className={`cursor-grab rounded-xl border border-border bg-card p-3 shadow-xs transition-[border-color,box-shadow,transform] active:cursor-grabbing motion-reduce:transition-none ${
+        lifted ? "rotate-1 shadow-lg" : "hover:-translate-y-px hover:border-ring/60 hover:shadow-md"
       }`}
     >
       <p className="truncate text-xs text-muted-foreground">{card.companyName}</p>

@@ -12,7 +12,7 @@ import { getInputClassName } from "@/features/auth/components/form-fields";
 
 import { deleteAccount, downloadMyData } from "../lib/account-client";
 
-const card = "rounded-2xl border border-border bg-card p-6 space-y-4";
+const card = "rounded-2xl border border-border bg-card surface p-6 space-y-4";
 
 export function AccountSettings() {
   return (

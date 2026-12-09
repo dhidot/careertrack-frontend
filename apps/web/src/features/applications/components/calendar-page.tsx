@@ -178,7 +178,7 @@ function CalendarView() {
 
       {data && (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card surface md:block">
             <table aria-label={title} className="w-full table-fixed border-collapse">
               <thead>
                 <tr>
@@ -254,7 +254,7 @@ function CalendarView() {
                       {day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
                       {id === todayKey && " (today)"}
                     </h4>
-                    <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                    <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card surface">
                       {groups.get(id)?.map((item) => (
                         <li key={item.stepId}>
                           <AgendaItem item={item} />

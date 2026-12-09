@@ -25,6 +25,7 @@ import {
 } from "../types";
 import { ApplicationForm, selectClassName } from "./application-form";
 import { ProgressChip } from "./progress-chip";
+import { CompanyMark } from "./company-mark";
 import { StatusBadge } from "./status-badge";
 import { ViewSwitch } from "./view-switch";
 
@@ -153,7 +154,7 @@ export function ApplicationsList() {
       </div>
 
       {creating && (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold">New application</h3>
           <ApplicationForm
             initialValues={emptyApplicationForm}
@@ -286,13 +287,14 @@ export function ApplicationsList() {
 
       {state.kind === "ready" && state.page.items.length > 0 && (
         <>
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card surface">
             {state.page.items.map((item) => (
               <li key={item.id}>
                 <Link
                   href={`/applications/${item.id}`}
                   className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
                 >
+                  <CompanyMark name={item.companyName} status={item.status} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{item.positionTitle}</p>
                     <p className="truncate text-sm text-muted-foreground">

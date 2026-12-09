@@ -134,7 +134,7 @@ export function LandingPreview() {
 
       <section
         aria-label="Illustrative application dashboard"
-        className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-black/10"
+        className="relative overflow-hidden rounded-2xl border border-border bg-card surface shadow-2xl shadow-black/10"
       >
         {/* ===================================
             DASHBOARD HEADER

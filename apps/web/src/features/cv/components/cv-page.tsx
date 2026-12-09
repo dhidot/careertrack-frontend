@@ -140,7 +140,7 @@ export function CvPage() {
       )}
 
       {cv && (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
           <h3 className="font-semibold wrap-anywhere">{cv.fileName}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             {formatSize(cv.sizeBytes)} · Uploaded{" "}
