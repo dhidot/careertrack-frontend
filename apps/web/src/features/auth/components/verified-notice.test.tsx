@@ -97,4 +97,16 @@ describe("VerifiedNotice", () => {
       screen.getByText(/signed out on every device/)
     ).toBeInTheDocument();
   });
+
+  it("shows the account-deleted notice when deleted=1", () => {
+    searchParamsMock.mockReturnValue(
+      new URLSearchParams("deleted=1")
+    );
+
+    render(<VerifiedNotice />);
+
+    expect(
+      screen.getByText("Your account has been deleted")
+    ).toBeInTheDocument();
+  });
 });

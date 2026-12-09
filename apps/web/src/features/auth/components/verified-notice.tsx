@@ -3,11 +3,16 @@
 import { useSearchParams } from "next/navigation";
 
 // Success notices shown above the sign-in form after
-// email verification (?verified=1) or a password reset (?reset=1).
+// email verification (?verified=1), a password reset (?reset=1),
+// or account deletion (?deleted=1).
 const NOTICES = {
   verified: {
     title: "Email verified successfully!",
     text: "Your CareerTrack account is now active. Sign in to continue your journey.",
+  },
+  deleted: {
+    title: "Your account has been deleted",
+    text: "Your account and all its data were removed. Thank you for using CareerTrack.",
   },
   reset: {
     title: "Your password has been changed",
@@ -23,7 +28,9 @@ export function VerifiedNotice() {
       ? NOTICES.verified
       : searchParams.get("reset") === "1"
         ? NOTICES.reset
-        : null;
+        : searchParams.get("deleted") === "1"
+          ? NOTICES.deleted
+          : null;
 
   if (!notice) {
     return null;

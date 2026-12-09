@@ -1,6 +1,8 @@
 
 "use client";
 
+import Link from "next/link";
+
 import {
   useEffect,
   useRef,
@@ -94,7 +96,7 @@ export function ProfileMenu() {
     }
 
     const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>(
+      menuRef.current?.querySelectorAll<HTMLElement>(
         '[role="menuitem"]:not([disabled])'
       ) ?? []
     );
@@ -190,6 +192,28 @@ export function ProfileMenu() {
           </div>
 
           <div className="my-1 h-px bg-border" />
+
+          <Link
+            href="/settings"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:outline-none"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            Account settings
+          </Link>
 
           <button
             ref={logoutRef}

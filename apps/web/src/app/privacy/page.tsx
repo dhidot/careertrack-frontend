@@ -148,8 +148,8 @@ export default function PrivacyPage() {
         </ul>
         <p>
           Send the request to <a href={mail}>{LEGAL_CONTACT}</a> from the email address of your account, so we
-          know it is really you. We reply within 3 working days. Buttons to export your data and delete your
-          account inside the app are coming soon.
+          know it is really you. We reply within 3 working days. You can also do two of these yourself, on
+          the Account settings page: download a copy of your data, and delete your account.
         </p>
         <p>
           If you are not happy with our answer, you can complain to the Indonesian data protection authority.
