@@ -1,9 +1,28 @@
 
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import { ThemeToggle } from "@careertrack/ui/components/theme-toggle";
 
 import { ProfileMenu } from "./profile-menu";
+
+const SECTION_TITLES: [prefix: string, title: string][] = [
+  ["/dashboard", "Overview"],
+  ["/applications", "Applications"],
+  ["/templates", "Templates"],
+  ["/cv", "My CV"],
+  ["/calendar", "Calendar"],
+  ["/settings", "Account settings"],
+];
+
+/** The header title for a page, from the first part of its path. */
+export function sectionTitle(pathname: string | null): string {
+  const match = SECTION_TITLES.find(
+    ([prefix]) => pathname === prefix || pathname?.startsWith(`${prefix}/`)
+  );
+  return match ? match[1] : "CareerTrack";
+}
 
 type AppHeaderProps = {
   mobileOpen: boolean;
@@ -14,8 +33,10 @@ export function AppHeader({
   mobileOpen,
   onOpenMobile,
 }: AppHeaderProps) {
+  const pathname = usePathname();
+
   return (
-    <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
+    <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-border bg-background/60 px-4 backdrop-blur sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -43,7 +64,7 @@ export function AppHeader({
             CareerTrack Workspace
           </p>
           <h1 className="truncate text-lg font-semibold tracking-tight">
-            Overview
+            {sectionTitle(pathname)}
           </h1>
         </div>
       </div>

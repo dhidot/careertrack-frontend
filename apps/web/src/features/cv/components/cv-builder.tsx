@@ -380,7 +380,7 @@ function SaveStatus({ save, onRetry, onReload }: { save: Save; onRetry: () => vo
 
 function Card({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
   return (
-    <div className={`space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 ${muted ? "opacity-60" : ""}`}>
+    <div className={`space-y-4 rounded-2xl border border-border bg-card surface p-5 sm:p-6 ${muted ? "opacity-60" : ""}`}>
       {children}
     </div>
   );

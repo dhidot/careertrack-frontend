@@ -100,7 +100,7 @@ export function AppShell({ children }: AppShellProps) {
         onCloseMobile={closeMobile}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="app-backdrop flex min-w-0 flex-1 flex-col">
         <AppHeader
           mobileOpen={mobileOpen}
           onOpenMobile={() => setMobileOpen(true)}

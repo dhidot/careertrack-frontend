@@ -98,10 +98,10 @@ export function AppSidebar({
             pathname.startsWith(`${item.href}/`));
 
         const classes = [
-          "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+          "relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
           compact ? "justify-center" : "",
           active
-            ? "bg-accent text-accent-foreground"
+            ? "bg-accent text-accent-foreground before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-full before:bg-ring [&_svg]:text-ring"
             : "text-muted-foreground hover:bg-muted hover:text-foreground",
         ].join(" ");
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { eventDot, statusTone } from "@/features/applications/lib/status-tone";
 import { describeEvent, timeFromNow } from "@/features/applications/lib/timeline-text";
 import { statusLabels, type DashboardData } from "@/features/applications/types";
 
@@ -20,10 +21,40 @@ function isHttpUrl(value: string | null | undefined): value is string {
   }
 }
 
-function formatWhen(iso: string): { day: string; time: string } {
+type IconName = "briefcase" | "progress" | "award" | "reply";
+
+const ICON_PATHS: Record<IconName, string[]> = {
+  briefcase: ["M4 8h16v11H4z", "M9 8V5h6v3", "M4 13h16"],
+  progress: ["M4 18l5-6 4 3 7-9", "M15 6h5v5"],
+  award: ["M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10z", "M9 14l-1 7 4-2 4 2-1-7"],
+  reply: ["M10 8L5 12l5 4", "M5 12h9a5 5 0 0 1 5 5v1"],
+};
+
+function SummaryIcon({ name }: { name: IconName }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-[18px]"
+    >
+      {ICON_PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+function formatWhen(iso: string): { day: string; month: string; weekday: string; time: string } {
   const date = new Date(iso);
   return {
-    day: date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+    day: date.toLocaleDateString(undefined, { day: "numeric" }),
+    month: date.toLocaleDateString(undefined, { month: "short" }),
+    weekday: date.toLocaleDateString(undefined, { weekday: "short" }),
     time: date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
   };
 }
@@ -33,13 +64,29 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
   const summary = [
     {
       label: "Active applications",
+      icon: "briefcase" as IconName,
+      chip: "bg-primary/15 text-ring",
       value: String(data.active),
       caption: `${data.appliedLast7Days} sent in the last 7 days`,
     },
-    { label: "In progress", value: String(data.inProgress), caption: "Applied or in process" },
-    { label: "Offers", value: String(data.offers), caption: "Waiting for your answer" },
+    {
+      label: "In progress",
+      icon: "progress" as IconName,
+      chip: "bg-status-in-process/12 text-status-in-process",
+      value: String(data.inProgress),
+      caption: "Applied or in process",
+    },
+    {
+      label: "Offers",
+      icon: "award" as IconName,
+      chip: "bg-status-offer/12 text-status-offer",
+      value: String(data.offers),
+      caption: "Waiting for your answer",
+    },
     {
       label: "Response rate",
+      icon: "reply" as IconName,
+      chip: "bg-status-applied/12 text-status-applied",
       value: rate === null || rate === undefined ? "—" : `${Math.round(rate * 100)}%`,
       caption:
         data.response.sent === 0
@@ -95,16 +142,21 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {summary.map((item) => (
-              <div key={item.label} className="rounded-2xl border border-border bg-card p-5">
-                <p className="text-xs font-medium text-muted-foreground sm:text-sm">{item.label}</p>
-                <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{item.value}</p>
+              <div key={item.label} className="rounded-2xl border border-border bg-card surface p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-xs font-medium text-muted-foreground sm:text-sm">{item.label}</p>
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${item.chip}`}>
+                    <SummaryIcon name={item.icon} />
+                  </span>
+                </div>
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{item.value}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{item.caption}</p>
               </div>
             ))}
           </div>
 
           <div className="grid gap-5 xl:grid-cols-5">
-            <section aria-labelledby="pipeline-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-2">
+            <section aria-labelledby="pipeline-title" className="self-start rounded-2xl border border-border bg-card surface p-5 sm:p-6 xl:col-span-2">
               <h3 id="pipeline-title" className="text-base font-semibold">
                 Pipeline
               </h3>
@@ -114,13 +166,16 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
                 {data.pipeline.map((row) => (
                   <li key={row.status} data-status={row.status}>
                     <div className="flex items-center justify-between text-sm">
-                      <span>{statusLabels[row.status]}</span>
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden="true" className={`size-2 rounded-full ${statusTone[row.status].dot}`} />
+                        {statusLabels[row.status]}
+                      </span>
                       <span className="font-medium tabular-nums">{row.count}</span>
                     </div>
                     <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
                       {row.count > 0 && (
                         <div
-                          className="h-full rounded-full bg-primary"
+                          className={`h-full rounded-full ${statusTone[row.status].bar}`}
                           style={{ width: `${(row.count / maxCount) * 100}%` }}
                         />
                       )}
@@ -131,7 +186,7 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
             </section>
 
             <div className="space-y-5 xl:col-span-3">
-              <section aria-labelledby="upcoming-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <section aria-labelledby="upcoming-title" className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 id="upcoming-title" className="text-base font-semibold">
                     Upcoming
@@ -149,14 +204,20 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
                       const when = formatWhen(item.scheduledAt);
                       return (
                         <li key={item.stepId} className="flex gap-4 py-3 first:pt-0 last:pb-0">
-                          <div className="w-20 shrink-0 text-xs">
-                            <p className="font-semibold text-step-current">{when.day}</p>
-                            <p className="text-muted-foreground tabular-nums">{when.time}</p>
+                          <div className="flex w-14 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-step-current/25 bg-step-current/8 text-center">
+                            <p className="w-full bg-step-current/15 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-step-current">
+                              {when.month}
+                            </p>
+                            <p className="pt-1 text-lg leading-none font-semibold tabular-nums">{when.day}</p>
+                            <p className="pb-1.5 pt-0.5 text-[10px] text-muted-foreground">{when.weekday}</p>
                           </div>
                           <div className="min-w-0 flex-1">
-                            <Link href={`/applications/${item.applicationId}`} className="font-medium hover:underline">
-                              {item.stepName}
-                            </Link>
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <Link href={`/applications/${item.applicationId}`} className="font-medium hover:underline">
+                                {item.stepName}
+                              </Link>
+                              <span className="text-xs font-medium text-step-current tabular-nums">{when.time}</span>
+                            </div>
                             <p className="truncate text-sm text-muted-foreground">
                               {item.companyName} · {item.positionTitle}
                             </p>
@@ -186,7 +247,7 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
                 )}
               </section>
 
-              <section aria-labelledby="activity-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <section aria-labelledby="activity-title" className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
                 <h3 id="activity-title" className="text-base font-semibold">
                   Recent activity
                 </h3>
@@ -196,11 +257,14 @@ export function DashboardOverview({ data, username = "there", now = new Date() }
                   <ul className="mt-4 divide-y divide-border">
                     {data.recentActivity.map((event, index) => (
                       <li key={`${event.applicationId}-${event.occurredAt}-${index}`} className="py-3 first:pt-0 last:pb-0">
-                        <Link href={`/applications/${event.applicationId}`} className="group block">
-                          <p className="text-sm group-hover:underline">{describeEvent(event)}</p>
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {event.companyName} · {event.positionTitle} · {timeFromNow(event.occurredAt, now)}
-                          </p>
+                        <Link href={`/applications/${event.applicationId}`} className="group flex gap-3">
+                          <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${eventDot(event)}`} />
+                          <span className="min-w-0">
+                            <span className="block text-sm group-hover:underline">{describeEvent(event)}</span>
+                            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                              {event.companyName} · {event.positionTitle} · {timeFromNow(event.occurredAt, now)}
+                            </span>
+                          </span>
                         </Link>
                       </li>
                     ))}

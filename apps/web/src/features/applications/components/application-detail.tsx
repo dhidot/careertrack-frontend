@@ -30,6 +30,7 @@ import {
 import { ApplicationForm, selectClassName } from "./application-form";
 import { formatDate } from "./applications-list";
 import { NotesPanel } from "./notes-panel";
+import { eventDot } from "../lib/status-tone";
 import { StatusBadge } from "./status-badge";
 import { StepTracker } from "./step-tracker";
 import { StepsPanel } from "./steps-panel";
@@ -278,7 +279,7 @@ export function ApplicationDetail({ id }: { id: string }) {
       )}
 
       {editing ? (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold">Edit details</h3>
           <ApplicationForm
             initialValues={toFormValues(a)}
@@ -298,7 +299,7 @@ export function ApplicationDetail({ id }: { id: string }) {
           />
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
           <dl className="grid gap-4 sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
@@ -332,7 +333,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
       <NotesPanel applicationId={a.id} onWritingChange={setWritingNote} />
 
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
         <h3 className="text-base font-semibold">History</h3>
         {state.timeline.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">No history yet.</p>
@@ -340,7 +341,7 @@ export function ApplicationDetail({ id }: { id: string }) {
           <ol className="mt-4 space-y-4 border-l border-border pl-5">
             {state.timeline.map((entry, index) => (
               <li key={`${entry.occurredAt}-${index}`} className="relative">
-                <span aria-hidden="true" className="absolute top-1.5 -left-[25px] h-2 w-2 rounded-full bg-primary" />
+                <span aria-hidden="true" className={`absolute top-1.5 -left-[25px] h-2 w-2 rounded-full ring-4 ring-card ${eventDot(entry)}`} />
                 <p className="text-sm">{describeEvent(entry)}</p>
                 <p className="text-xs text-muted-foreground">{formatDateTime(entry.occurredAt)}</p>
               </li>

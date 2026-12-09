@@ -76,7 +76,7 @@ export function StepTracker({ steps }: { steps: Step[] }) {
   const percent = Math.round((done / progress.total) * 100);
 
   return (
-    <section aria-label="Current progress" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <section aria-label="Current progress" className="rounded-2xl border border-border bg-card surface p-5 sm:p-6">
       <p className={`text-base font-semibold ${tone}`} data-testid="tracker-headline">
         {headline}
       </p>

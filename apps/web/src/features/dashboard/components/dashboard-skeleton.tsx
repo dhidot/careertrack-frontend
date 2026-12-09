@@ -34,7 +34,7 @@ export function DashboardContentSkeleton() {
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
-            className="rounded-2xl border border-border bg-card p-5"
+            className="rounded-2xl border border-border bg-card surface p-5"
           >
             <SkeletonBlock className="h-4 w-24 max-w-full" />
             <SkeletonBlock className="mt-4 h-9 w-14" />
@@ -44,7 +44,7 @@ export function DashboardContentSkeleton() {
 
       {/* Pipeline + Recent applications */}
       <div className="grid gap-5 xl:grid-cols-5">
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-2">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6 xl:col-span-2">
           <SkeletonBlock className="h-5 w-40" />
           <SkeletonBlock className="mt-3 h-4 w-52 max-w-full" />
 
@@ -63,7 +63,7 @@ export function DashboardContentSkeleton() {
           <SkeletonBlock className="mt-7 h-3 w-56 max-w-full" />
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-3">
+        <div className="rounded-2xl border border-border bg-card surface p-5 sm:p-6 xl:col-span-3">
           <div className="flex justify-between gap-4">
             <div className="space-y-3">
               <SkeletonBlock className="h-5 w-40" />
@@ -91,7 +91,7 @@ export function DashboardContentSkeleton() {
       </div>
 
       {/* Quick action */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card surface p-5">
         <div className="space-y-2">
           <SkeletonBlock className="h-4 w-56 max-w-full" />
           <SkeletonBlock className="h-3 w-72 max-w-full" />

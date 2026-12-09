@@ -174,7 +174,7 @@ export function ProfileMenu() {
           aria-label="Profile actions"
           aria-busy={pending !== null}
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-full z-50 mt-3 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-xl shadow-black/10 dark:shadow-black/30"
+          className="absolute right-0 top-full z-50 mt-3 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card surface p-2 shadow-xl shadow-black/10 dark:shadow-black/30"
         >
           <div className="flex items-center gap-3 px-3 py-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
