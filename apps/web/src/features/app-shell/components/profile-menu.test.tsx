@@ -214,6 +214,7 @@ describe("ProfileMenu", () => {
   it("moves focus between items with arrow keys", () => {
     openMenu();
 
+    const settingsItem = screen.getByRole("menuitem", { name: "Account settings" });
     const signOutItem = screen.getByRole("menuitem", { name: "Sign out" });
     const allItem = screen.getByRole("menuitem", {
       name: "Sign out of all devices",
@@ -224,10 +225,19 @@ describe("ProfileMenu", () => {
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(allItem).toHaveFocus();
 
+    // Wraps around to the first item.
     fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(signOutItem).toHaveFocus();
+    expect(settingsItem).toHaveFocus();
 
     fireEvent.keyDown(menu, { key: "ArrowUp" });
     expect(allItem).toHaveFocus();
+  });
+
+  it("links to the account settings page", () => {
+    openMenu();
+
+    expect(
+      screen.getByRole("menuitem", { name: "Account settings" })
+    ).toHaveAttribute("href", "/settings");
   });
 });
