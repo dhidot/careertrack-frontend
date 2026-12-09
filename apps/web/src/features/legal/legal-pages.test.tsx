@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
@@ -9,6 +9,12 @@ import TermsPage from "@/app/terms/page";
 import { LEGAL_CONTACT } from "./terms-version";
 
 describe("legal pages", () => {
+  // Unmount before jsdom closes. Otherwise React may still run work
+  // after "window" is gone and Vitest reports "window is not defined".
+  afterEach(() => {
+    cleanup();
+  });
+
   it("privacy policy names the contact address and where data is kept", () => {
     render(<PrivacyPage />);
 

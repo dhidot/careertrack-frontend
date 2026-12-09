@@ -58,3 +58,10 @@ Keduanya:
 ## Deploy
 
 Merge paling akhir, setelah notification, auth, dan gateway live. Kalau frontend duluan, form akan tampil, tapi permintaannya ditolak backend.
+
+## Perbaikan: build Vercel gagal karena tes halaman legal
+
+- Build pertama di Vercel gagal. Semua 433 tes lolos, tapi Vitest mencatat 2 "unhandled error": `window is not defined` dari `legal-pages.test.tsx`.
+- Penyebabnya: tes itu tidak memanggil `cleanup()`. Halaman masih terpasang saat jsdom ditutup. React masih menjalankan pekerjaan sisa setelah `window` hilang, lalu error.
+- Di laptop error ini tidak muncul karena tesnya lebih cepat. Di mesin Vercel yang lebih lambat (2 core), pekerjaan sisa itu terjadi setelah jsdom tutup.
+- Perbaikan: `afterEach(cleanup)`, sama seperti 28 file tes jsdom lainnya.
