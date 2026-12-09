@@ -296,9 +296,12 @@ export function LoginForm() {
               Password
             </Label>
 
-            <span className="text-xs text-muted-foreground">
+            <Link
+              href="/forgot-password"
+              className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
               Forgot password?
-            </span>
+            </Link>
           </div>
 
           <div className="relative">

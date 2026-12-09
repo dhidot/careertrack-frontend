@@ -82,4 +82,19 @@ describe("VerifiedNotice", () => {
       screen.queryByRole("status")
     ).not.toBeInTheDocument();
   });
+
+  it("shows the password-changed notice when reset=1", () => {
+    searchParamsMock.mockReturnValue(
+      new URLSearchParams("reset=1")
+    );
+
+    render(<VerifiedNotice />);
+
+    expect(
+      screen.getByText("Your password has been changed")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/signed out on every device/)
+    ).toBeInTheDocument();
+  });
 });
