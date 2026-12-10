@@ -31,3 +31,10 @@ Bagian frontend dari CAPTCHA pendaftaran. Pengecekan tokennya ada di auth-servic
 ## Deploy
 
 Urutannya ada di dev-log auth. Ringkasnya: auth dulu, lalu isi kunci publik di Vercel dan deploy frontend, baru terakhir pasang kunci rahasia di server.
+
+## Perbaikan: build Vercel gagal karena kunci Turnstile
+
+- **Gejala:** build di Vercel gagal, karena 5 tes di `register-form.test.tsx` tidak lolos. Di laptop semua tes lolos.
+- **Penyebab:** di Vercel, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sudah terisi, dan tes ikut membaca kunci itu. Akibatnya form di tes lama ikut menampilkan kotak CAPTCHA, lalu menunggu token yang tidak pernah datang. Di laptop kuncinya kosong, jadi masalah ini tidak terlihat.
+- **Perbaikan:** `src/test/setup.ts` menghapus kunci itu sebelum setiap file tes berjalan. Tes khusus CAPTCHA tetap mengisi kuncinya sendiri.
+- **Dicek:** 462 tes lolos, baik dengan kunci terisi maupun kosong.
