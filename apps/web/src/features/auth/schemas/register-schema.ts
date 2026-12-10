@@ -44,6 +44,8 @@ export const registerRequestSchema = z.strictObject({
   termsVersion: z.literal(TERMS_VERSION, {
     message: "Please accept the latest Terms and Privacy Policy",
   }),
+  // Cloudflare Turnstile token. Auth Service checks it.
+  captchaToken: z.string().min(1).max(2048).optional(),
 });
 
 // Frontend form validation.

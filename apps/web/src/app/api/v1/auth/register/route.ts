@@ -104,7 +104,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // 7. Unexpected response or upstream server errors
+    // 7. Auth could not do a check it needs (e.g. the CAPTCHA service is down).
+    if (
+      response.status === 503 &&
+      typeof result?.message === "string" &&
+      result.message.length <= 200
+    ) {
+      return NextResponse.json({ message: result.message }, { status: 503 });
+    }
+
+    // 8. Unexpected response or upstream server errors
     return NextResponse.json(
       {
         message: "Registration service is temporarily unavailable",
