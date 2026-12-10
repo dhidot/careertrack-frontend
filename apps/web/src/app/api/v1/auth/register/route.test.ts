@@ -211,4 +211,31 @@ describe("POST /api/v1/auth/register", () => {
 
     expect(response.status).toBe(504);
   });
+
+  it("passes the CAPTCHA token on to Auth", async () => {
+    fetchMock.mockResolvedValue(makeBackendResponse(201, { code: "201" }));
+
+    const response = await POST(makeRequest({ ...validPayload, captchaToken: "token-abc" }));
+
+    expect(response.status).toBe(201);
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(init?.body)).captchaToken).toBe("token-abc");
+  });
+
+  it("refuses a CAPTCHA token that is too long", async () => {
+    const response = await POST(makeRequest({ ...validPayload, captchaToken: "x".repeat(2049) }));
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes on Auth's 503 message when the human check is down", async () => {
+    const message = "We could not check that you are human. Please try again in a moment.";
+    fetchMock.mockResolvedValue(makeBackendResponse(503, { message }));
+
+    const response = await POST(makeRequest(validPayload));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).message).toBe(message);
+  });
 });

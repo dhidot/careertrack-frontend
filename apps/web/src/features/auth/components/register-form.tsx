@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -22,10 +22,19 @@ import {
   getInputClassName,
   getResponseMessage,
 } from "./form-fields";
+import { TurnstileWidget } from "./turnstile-widget";
 
 // ==========================================
 // REGISTER FORM
 // ==========================================
+
+// Public key for the Cloudflare Turnstile box. Without it the box is not shown
+// (local development); Auth Service then also skips the check.
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+
+export const CAPTCHA_WAIT = "Please wait a moment while we check that you are human.";
+export const CAPTCHA_FAILED =
+  "The human check could not load. Turn off blockers for this page or refresh, then try again.";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -37,6 +46,15 @@ export function RegisterForm() {
     useState(false);
 
   // Backend response state
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
+  const onCaptchaToken = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+    if (token) setCaptchaFailed(false);
+  }, []);
+  const onCaptchaError = useCallback(() => setCaptchaFailed(true), []);
+
   const [serverError, setServerError] = useState<
     string | null
   >(null);
@@ -71,6 +89,11 @@ export function RegisterForm() {
   async function onSubmit(values: RegisterFormValues) {
     setServerError(null);
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setServerError(captchaFailed ? CAPTCHA_FAILED : CAPTCHA_WAIT);
+      return;
+    }
+
     // Match Spring Boot RegisterRequest DTO.
     // Do not send confirmPassword or role.
     const payload = {
@@ -78,6 +101,14 @@ export function RegisterForm() {
       email: values.email,
       password: values.password,
       termsVersion: TERMS_VERSION,
+      ...(TURNSTILE_SITE_KEY && captchaToken ? { captchaToken } : {}),
+    };
+
+    // A token works once. After a failed try, get a new one.
+    const renewToken = () => {
+      if (!TURNSTILE_SITE_KEY) return;
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
     };
 
     try {
@@ -101,6 +132,7 @@ export function RegisterForm() {
 
       // Handle backend / BFF errors
       if (!response.ok) {
+        renewToken();
         setServerError(
           message ??
             "Registration failed. Please try again."
@@ -110,6 +142,7 @@ export function RegisterForm() {
 
       // Expect 201 Created from Auth Service.
       if (response.status !== 201) {
+        renewToken();
         setServerError(
           "Unexpected registration response. Please try again."
         );
@@ -129,6 +162,7 @@ export function RegisterForm() {
       // Redirect to Login with a success notice.
       router.replace("/login?registered=1");
     } catch {
+      renewToken();
       setServerError(
         "Unable to connect to the server. Please try again."
       );
@@ -389,6 +423,17 @@ export function RegisterForm() {
           message={errors.acceptTerms?.message}
         />
       </div>
+
+      {TURNSTILE_SITE_KEY && (
+        <div className="mt-6">
+          <TurnstileWidget
+            siteKey={TURNSTILE_SITE_KEY}
+            resetSignal={captchaReset}
+            onToken={onCaptchaToken}
+            onError={onCaptchaError}
+          />
+        </div>
+      )}
 
       {/* =====================================
           SUBMIT BUTTON

@@ -98,6 +98,11 @@ export default function PrivacyPage() {
             opened through your signed-in account.
           </li>
           <li>
+            <strong>Cloudflare Turnstile:</strong> checks that a person, not a bot, is creating an account.
+            It looks at technical signals from your browser and your IP address when you open the sign-up
+            page. It does not use advertising cookies.
+          </li>
+          <li>
             <strong>Vercel:</strong> hosts the website you use. Your browser&apos;s requests pass through it.
           </li>
           <li>
